@@ -130,6 +130,15 @@ class AccountMoveProrataWizard(models.TransientModel):
             ):
                 line.with_context(check_move_validity=False).unlink()
 
+        # Mémoriser la prochaine échéance du contrat : la validation de cette
+        # facture d'entrée ne doit pas sauter la facture du mois suivant
+        # (voir models/account_move.py).
+        subs = self.move_id._lolirine_prorata_subscriptions()
+        next_dates = [d for d in subs.mapped('next_invoice_date') if d] \
+            if 'next_invoice_date' in subs._fields else []
+        if next_dates:
+            self.move_id.x_prorata_next_invoice_date = min(next_dates)
+
         self.move_id.invalidate_recordset()
 
         return {
