@@ -87,13 +87,24 @@ class LolirinePoolUniverse(models.Model):
         if not universe:
             return False
         try:
-            items = universe._pick_items(website, product=product, limit=universe.limit)
+            items = universe._pick_items(website, product=product, limit=universe.limit,
+                                         lead_ids=self._lead_ids(product, website))
         except Exception:
             _logger.exception("Défilé univers %s : échec pour le produit %s", universe.name, product.id)
             return False
         if len(items) < universe.min_products:
             return False
         return universe._zone_dict(items, universe.related_categ_ids)
+
+    @api.model
+    def _lead_ids(self, product, website):
+        """Fiches à montrer en tête du défilé d'une fiche produit : ses produits alternatifs,
+        puis ses accessoires au-delà des 4 déjà affichés dans « Accessoires recommandés ».
+        Le tirage aléatoire de l'univers ne fait que compléter."""
+        lead = product.alternative_product_ids | product.accessory_product_ids[4:].mapped('product_tmpl_id')
+        return [t.id for t in lead
+                if t.id != product.id and t.is_published and t.sale_ok and t.list_price >= 1
+                and (not t.website_id or t.website_id == website)]
 
     # ------------------------------------------------------ page boutique
     @api.model
@@ -240,9 +251,10 @@ class LolirinePoolUniverse(models.Model):
         return self.browse()
 
     def _pick_items(self, website, product=None, limit=24, seen=None, categories=None,
-                    extra_domain=None):
+                    extra_domain=None, lead_ids=None):
         """Tirage aléatoire en alternant les gammes.
 
+        lead_ids     : fiches placées d'office en tête (alternatifs et accessoires de la fiche)
         product      : fiche affichée (exclue, et sa gamme aussi si exclude_same_category)
         seen         : set partagé entre zones pour ne pas répéter un produit sur la page
         categories   : gammes à piocher (par défaut related_categ_ids)
@@ -252,6 +264,8 @@ class LolirinePoolUniverse(models.Model):
         PT = self.env['product.template'].sudo()
         seen = seen if seen is not None else set()
         categories = categories if categories is not None else self.related_categ_ids
+        lead = [i for i in (lead_ids or []) if i not in seen][:limit]
+        seen.update(lead)
 
         base = [
             ('is_published', '=', True),
@@ -276,7 +290,7 @@ class LolirinePoolUniverse(models.Model):
                 pools.append(ids)
         random.shuffle(pools)
 
-        picked = []
+        picked = list(lead)
         while pools and len(picked) < limit:
             for pool in list(pools):
                 while pool and pool[-1] in seen:

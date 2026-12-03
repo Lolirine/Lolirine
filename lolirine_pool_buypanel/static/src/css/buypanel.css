@@ -230,3 +230,37 @@
 .lp-franco-sugg:hover { border-color: #00a8d8; box-shadow: 0 4px 12px rgba(0, 168, 216, 0.18); }
 .lp-franco-sugg img { width: 48px; height: 48px; object-fit: contain; flex-shrink: 0; }
 .lp-franco-name { font-size: .85rem; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* ── Fiche produit : prix et bouton d'achat avant la description longue ────────
+   Ordre voulu dans la colonne d'achat : titre, avis, accroche (2 premiers blocs de la
+   description), choix de variante, stock + prix + « Ajouter au panier », puis le reste de
+   la description, les spécifications et les caractéristiques.
+   Purement visuel (flex + order) : le HTML et les champs ne changent pas.
+   Désactivé en mode édition du site pour laisser l'éditeur travailler normalement. */
+html[data-website-id="6"] body:not(.editor_enable) #o_wsale_product_details_content > form {
+    display: flex;
+    flex-direction: column;
+}
+html[data-website-id="6"] body:not(.editor_enable) .o_wsale_product_details_content_section_title,
+html[data-website-id="6"] body:not(.editor_enable) .o_wsale_product_details_content_section_title > .oe_structure {
+    display: contents;
+}
+html[data-website-id="6"] body:not(.editor_enable) .o_wsale_product_details_content_section_title > .oe_structure > * { order: 4; }
+html[data-website-id="6"] body:not(.editor_enable) .o_wsale_product_details_content_section_title > .oe_structure > *:nth-child(-n+2) { order: 0; }
+html[data-website-id="6"] body:not(.editor_enable) .o_wsale_product_details_content_section_title > .o_product_tags { order: 4; }
+html[data-website-id="6"] body:not(.editor_enable) .o_wsale_product_details_content_section_attributes { order: 1; }
+html[data-website-id="6"] body:not(.editor_enable) .o_wsale_product_details_content_section_cta { order: 2; }
+html[data-website-id="6"] body:not(.editor_enable) .o_wsale_product_details_content_section_accordion { order: 5; }
+html[data-website-id="6"] body:not(.editor_enable) .o_wsale_product_details_content_section_specs { order: 6; }
+/* Le bloc titre n'étant plus une boîte (display: contents), le fond clair est porté par le
+   formulaire entier : une seule carte lisible au lieu de textes posés sur la photo de fond. */
+html[data-website-id="6"] body:not(.editor_enable) #o_wsale_product_details_content > form {
+    background: rgba(255, 255, 255, 0.9);
+    border-radius: 10px;
+    padding: 16px 20px;
+}
+html[data-website-id="6"] body:not(.editor_enable) #o_wsale_product_details_content > form > .o_wsale_product_details_content_section {
+    background: transparent;
+    padding-left: 0;
+    padding-right: 0;
+}
