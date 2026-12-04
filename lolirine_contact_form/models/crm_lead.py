@@ -112,6 +112,54 @@ class CrmLead(models.Model):
                 parts.append(f"{lead.contact_zip} {lead.contact_city}")
             lead.full_address = " - ".join(parts) if parts else ""
 
+    # ===== Carte d'identité : de la piste vers la fiche contact =====
+    _CHAMPS_IDENTITE = (
+        ('birth_date', 'id_card_birthdate'), ('birth_place', 'id_card_birthplace'),
+        ('id_card_recto', 'id_card_recto'), ('id_card_recto_filename', 'id_card_recto_filename'),
+        ('id_card_verso', 'id_card_verso'), ('id_card_verso_filename', 'id_card_verso_filename'),
+    )
+
+    def _lolirine_vals_identite(self):
+        """Valeurs à écrire sur le contact (champs du module lolirine_contract, s'il est installé)."""
+        self.ensure_one()
+        Partner = self.env['res.partner']
+        vals = {}
+        for champ_piste, champ_client in self._CHAMPS_IDENTITE:
+            if champ_client in Partner._fields and self[champ_piste]:
+                vals[champ_client] = self[champ_piste]
+        if self.contact_title and 'id_card_gender' in Partner._fields:
+            vals['id_card_gender'] = 'F' if self.contact_title == 'madame' else 'M'
+        return vals
+
+    def _lolirine_copier_identite(self, partner):
+        """Copie la carte d'identité sur un contact qui n'en a pas encore (ou sur sa personne de contact)."""
+        self.ensure_one()
+        vals = self._lolirine_vals_identite()
+        if not vals or not partner:
+            return
+        cible = partner
+        if partner.is_company:
+            cible = partner.child_ids.filtered(lambda c: c.type == 'contact')[:1]
+            if not cible:
+                return
+        if 'id_card_recto' in cible._fields and cible.id_card_recto:
+            return  # ne jamais écraser une carte déjà enregistrée
+        cible.sudo().write(vals)
+
+    def _prepare_customer_values(self, partner_name, is_company=False, parent_id=False):
+        """Conversion standard de la piste en client : la carte d'identité suit (particulier)."""
+        vals = super()._prepare_customer_values(partner_name, is_company=is_company, parent_id=parent_id)
+        if not is_company:
+            vals.update(self._lolirine_vals_identite())
+        return vals
+
+    def write(self, vals):
+        res = super().write(vals)
+        if vals.get('partner_id'):
+            for lead in self.filtered(lambda l: l.request_type == 'reservation' and l.id_card_recto):
+                lead._lolirine_copier_identite(lead.partner_id)
+        return res
+
     def action_create_partner_and_subscription(self):
         """Créer un contact et un abonnement à partir du lead"""
         self.ensure_one()
@@ -148,19 +196,14 @@ class CrmLead(models.Model):
                 'type': 'contact',
             })]
         
-        # Identité fournie à la réservation (champs du module lolirine_contract)
-        Partner = self.env['res.partner']
-        for champ_piste, champ_client in (
-                ('birth_date', 'id_card_birthdate'), ('birth_place', 'id_card_birthplace'),
-                ('id_card_recto', 'id_card_recto'), ('id_card_recto_filename', 'id_card_recto_filename'),
-                ('id_card_verso', 'id_card_verso'), ('id_card_verso_filename', 'id_card_verso_filename')):
-            if champ_client in Partner._fields and self[champ_piste] and not self.is_company_contact:
-                partner_vals[champ_client] = self[champ_piste]
-        if self.contact_title and 'title' in Partner._fields:
-            titre = self.env['res.partner.title'].sudo().search(
-                [('name', 'ilike', 'Madame' if self.contact_title == 'madame' else 'Monsieur')], limit=1)
-            if titre:
-                partner_vals['title'] = titre.id
+        # Identité fournie à la réservation : sur la fiche du client (particulier)
+        # ou sur la personne de contact (entreprise), onglet « Carte d'identité »
+        id_vals = self._lolirine_vals_identite()
+        if id_vals:
+            if partner_vals.get('child_ids'):
+                partner_vals['child_ids'][0][2].update(id_vals)
+            else:
+                partner_vals.update(id_vals)
 
         partner = self.env['res.partner'].create(partner_vals)
         

@@ -214,14 +214,14 @@
                                                 <div class="row">
                                                     <div class="col-md-6 mb-3">
                                                         <label class="form-label fw-bold">Carte d'identité – recto <span class="text-danger">*</span></label>
-                                                        <input type="file" class="form-control js-resa-requis" name="id_card_recto" accept="image/*,application/pdf"/>
+                                                        <input type="file" class="form-control js-resa-requis" name="id_card_recto" accept="image/jpeg,image/png,image/webp,application/pdf"/>
                                                     </div>
                                                     <div class="col-md-6 mb-3">
                                                         <label class="form-label fw-bold">Carte d'identité – verso <span class="text-danger">*</span></label>
-                                                        <input type="file" class="form-control js-resa-requis" name="id_card_verso" accept="image/*,application/pdf"/>
+                                                        <input type="file" class="form-control js-resa-requis" name="id_card_verso" accept="image/jpeg,image/png,image/webp,application/pdf"/>
                                                     </div>
                                                 </div>
-                                                <small class="text-muted"><i class="fa fa-lock me-1"/>Photo ou PDF, 10 Mo maximum par fichier. Vos documents sont conservés de façon confidentielle et servent uniquement à votre contrat.</small>
+                                                <small class="text-muted"><i class="fa fa-lock me-1"/>Photo (JPG, PNG) ou PDF, 10 Mo maximum par fichier. Vos documents sont conservés de façon confidentielle et servent uniquement à votre contrat.</small>
                                             </div>
 
                                             <!-- ===== SECTION: Besoins stockage ===== -->

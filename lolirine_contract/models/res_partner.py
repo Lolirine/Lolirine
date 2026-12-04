@@ -5,6 +5,31 @@ from odoo import api, fields, models
 from odoo.exceptions import UserError
 
 
+MODELE_OCR = 'claude-sonnet-5-5'
+
+
+def _bloc_piece(data_b64, nom_fichier=''):
+    """Bloc de message Claude pour une photo ou un PDF de carte d'identité.
+    Le type est détecté sur le contenu (signature du fichier), pas seulement sur le nom."""
+    data = data_b64.decode('utf-8') if isinstance(data_b64, bytes) else data_b64
+    try:
+        tete = base64.b64decode(data[:64] + '=' * (-len(data[:64]) % 4))
+    except Exception:  # noqa: BLE001
+        tete = b''
+    nom = (nom_fichier or '').lower()
+    if tete.startswith(b'%PDF') or nom.endswith('.pdf'):
+        return {"type": "document", "source": {"type": "base64", "media_type": "application/pdf", "data": data}}
+    if tete.startswith(b'\x89PNG'):
+        media = "image/png"
+    elif tete.startswith(b'GIF8'):
+        media = "image/gif"
+    elif tete[:4] == b'RIFF' and tete[8:12] == b'WEBP':
+        media = "image/webp"
+    else:
+        media = "image/jpeg"
+    return {"type": "image", "source": {"type": "base64", "media_type": media, "data": data}}
+
+
 class ResPartner(models.Model):
     _inherit = "res.partner"
 
@@ -83,62 +108,17 @@ class ResPartner(models.Model):
                 "et ajoutez la cle 'lolirine_contract.anthropic_api_key' avec votre cle API."
             )
         
-        # Préparer les images en base64
-        image_recto = self.id_card_recto.decode('utf-8') if isinstance(self.id_card_recto, bytes) else self.id_card_recto
-        
-        # Déterminer le type MIME pour le recto
-        media_type_recto = "image/jpeg"
-        if self.id_card_recto_filename:
-            if self.id_card_recto_filename.lower().endswith('.png'):
-                media_type_recto = "image/png"
-            elif self.id_card_recto_filename.lower().endswith('.gif'):
-                media_type_recto = "image/gif"
-            elif self.id_card_recto_filename.lower().endswith('.webp'):
-                media_type_recto = "image/webp"
-        
-        # Construire le contenu du message avec les images
-        content = []
-        
-        # Ajouter le recto
-        content.append({
-            "type": "image",
-            "source": {
-                "type": "base64",
-                "media_type": media_type_recto,
-                "data": image_recto
-            }
-        })
-        content.append({
-            "type": "text",
-            "text": "Ceci est le RECTO de la carte d'identite belge."
-        })
-        
-        # Ajouter le verso s'il existe
+        # Recto (et verso) : photo ou PDF
+        content = [
+            _bloc_piece(self.id_card_recto, self.id_card_recto_filename),
+            {"type": "text", "text": "Ceci est le RECTO de la carte d'identite belge."},
+        ]
         if self.id_card_verso:
-            image_verso = self.id_card_verso.decode('utf-8') if isinstance(self.id_card_verso, bytes) else self.id_card_verso
-            
-            media_type_verso = "image/jpeg"
-            if self.id_card_verso_filename:
-                if self.id_card_verso_filename.lower().endswith('.png'):
-                    media_type_verso = "image/png"
-                elif self.id_card_verso_filename.lower().endswith('.gif'):
-                    media_type_verso = "image/gif"
-                elif self.id_card_verso_filename.lower().endswith('.webp'):
-                    media_type_verso = "image/webp"
-            
-            content.append({
-                "type": "image",
-                "source": {
-                    "type": "base64",
-                    "media_type": media_type_verso,
-                    "data": image_verso
-                }
-            })
-            content.append({
-                "type": "text",
-                "text": "Ceci est le VERSO de la carte d'identite belge."
-            })
-        
+            content += [
+                _bloc_piece(self.id_card_verso, self.id_card_verso_filename),
+                {"type": "text", "text": "Ceci est le VERSO de la carte d'identite belge."},
+            ]
+
         # Appel à l'API Claude
         headers = {
             "x-api-key": api_key,
@@ -177,7 +157,7 @@ Si une information n'est pas visible ou lisible, mets null pour cette valeur."""
         })
         
         payload = {
-            "model": "claude-sonnet-4-20250514",
+            "model": MODELE_OCR,
             "max_tokens": 1024,
             "messages": [
                 {

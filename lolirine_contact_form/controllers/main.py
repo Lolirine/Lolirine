@@ -66,7 +66,8 @@ class LolirineContactForm(http.Controller):
         return request.redirect('/contact-garde-meubles?type=reservation', code=301)
 
     # Pièce d'identité : photo ou PDF, 10 Mo maximum
-    TYPES_PIECE = ('image/', 'application/pdf')
+    # (pas de HEIC : ni affichable dans Odoo ni lisible par l'extraction automatique)
+    TYPES_PIECE = ('image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf')
     TAILLE_MAX_PIECE = 10 * 1024 * 1024
 
     def _lire_piece(self, fichier):
