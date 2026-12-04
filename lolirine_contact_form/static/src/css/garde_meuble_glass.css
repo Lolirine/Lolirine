@@ -188,3 +188,7 @@ html[data-website-id="1"] .lr-social .lr-wa { background: #25D366; }
 @media (prefers-reduced-motion: reduce) {
     html[data-website-id="1"] #wrapwrap .btn { transition: none; transform: none !important; }
 }
+
+/* Texte forcé en noir dans certains boutons rouges (édité dans l'éditeur du site) : on le remet en blanc */
+html[data-website-id="1"] #wrapwrap .btn-primary .text-black,
+html[data-website-id="1"] #wrapwrap .btn-danger .text-black { color: #fff !important; }
