@@ -68,3 +68,32 @@ class CalendarEvent(models.Model):
                 _logger.error("Notification RDV failed for event %s: %s", event.id, e)
 
         return events
+
+    # ------------------------------------------------------------------
+    # Piste CRM créée par un rendez-vous pris sur le site (appointment_crm)
+    # ------------------------------------------------------------------
+    def _get_lead_values(self, partner):
+        """Range la piste dans la bonne équipe : un rendez-vous pris sur le site garde-meuble
+        (visite des box, signature de contrat) va dans l'équipe Garde-meuble, jamais dans
+        celle du Pool Store, même si le responsable est chef des deux équipes."""
+        vals = super()._get_lead_values(partner)
+        appt = self.appointment_type_id
+        site = appt.website_id if appt and 'website_id' in appt._fields else False
+        Team = self.env['crm.team'].sudo()
+        if site and site.id == 1:
+            team = site.crm_default_team_id or Team.search([('name', 'ilike', 'garde')], limit=1)
+        elif site:
+            team = site.crm_default_team_id
+        else:
+            team = Team.browse()
+        if team:
+            vals['team_id'] = team.id
+        if appt:
+            vals['name'] = '%s - %s' % (appt.name, partner.name or self.name or '')
+        if partner:
+            vals.update({
+                'email_from': partner.email or False,
+                'phone': partner.phone or False,
+                'contact_name': partner.name or False,
+            })
+        return vals
