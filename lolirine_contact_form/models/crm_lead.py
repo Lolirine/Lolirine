@@ -38,12 +38,28 @@ class CrmLead(models.Model):
         default=lambda self: self.env.ref('base.be', raise_if_not_found=False)
     )
     
+    # ===== Type de demande et identité (réservation) =====
+    request_type = fields.Selection([
+        ('info', "Demande d'informations"),
+        ('reservation', "Réservation d'un box"),
+    ], string="Type de demande")
+    contact_title = fields.Selection([
+        ('madame', 'Madame'),
+        ('monsieur', 'Monsieur'),
+    ], string="Civilité")
+    birth_date = fields.Date(string="Date de naissance")
+    birth_place = fields.Char(string="Lieu de naissance")
+    id_card_recto = fields.Binary(string="Carte d'identité (recto)", attachment=True)
+    id_card_recto_filename = fields.Char(string="Fichier recto")
+    id_card_verso = fields.Binary(string="Carte d'identité (verso)", attachment=True)
+    id_card_verso_filename = fields.Char(string="Fichier verso")
+
     # ===== Informations garde-meubles =====
     storage_type = fields.Selection([
-        ('box_small', 'Petit box (< 5 m²)'),
-        ('box_medium', 'Box moyen (5-10 m²)'),
-        ('box_large', 'Grand box (10-15 m²)'),
-        ('box_xlarge', 'Très grand box (> 15 m²)'),
+        ('box_small', 'Petit box (10 à 12,5 m³)'),
+        ('box_medium', 'Box moyen (15 à 18,5 m³)'),
+        ('box_large', 'Grand box (20 à 25 m³)'),
+        ('box_xlarge', 'Très grand box (30 m³)'),
         ('unknown', 'Je ne sais pas encore'),
     ], string="Type de box souhaité", default='unknown')
     
@@ -132,6 +148,20 @@ class CrmLead(models.Model):
                 'type': 'contact',
             })]
         
+        # Identité fournie à la réservation (champs du module lolirine_contract)
+        Partner = self.env['res.partner']
+        for champ_piste, champ_client in (
+                ('birth_date', 'id_card_birthdate'), ('birth_place', 'id_card_birthplace'),
+                ('id_card_recto', 'id_card_recto'), ('id_card_recto_filename', 'id_card_recto_filename'),
+                ('id_card_verso', 'id_card_verso'), ('id_card_verso_filename', 'id_card_verso_filename')):
+            if champ_client in Partner._fields and self[champ_piste] and not self.is_company_contact:
+                partner_vals[champ_client] = self[champ_piste]
+        if self.contact_title and 'title' in Partner._fields:
+            titre = self.env['res.partner.title'].sudo().search(
+                [('name', 'ilike', 'Madame' if self.contact_title == 'madame' else 'Monsieur')], limit=1)
+            if titre:
+                partner_vals['title'] = titre.id
+
         partner = self.env['res.partner'].create(partner_vals)
         
         # Lier le lead au partenaire

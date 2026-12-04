@@ -24,6 +24,20 @@
             <xpath expr="//notebook" position="inside">
                 <page string="📦 Garde-Meubles" name="storage_info">
                     <group>
+                        <group string="Demande">
+                            <field name="request_type"/>
+                            <field name="contact_title"/>
+                            <field name="birth_date"/>
+                            <field name="birth_place"/>
+                        </group>
+                        <group string="Carte d'identité">
+                            <field name="id_card_recto_filename" invisible="1"/>
+                            <field name="id_card_recto" filename="id_card_recto_filename"/>
+                            <field name="id_card_verso_filename" invisible="1"/>
+                            <field name="id_card_verso" filename="id_card_verso_filename"/>
+                        </group>
+                    </group>
+                    <group>
                         <group string="Besoins en stockage">
                             <field name="storage_type"/>
                             <field name="storage_duration"/>
@@ -74,6 +88,7 @@
         <field name="inherit_id" ref="crm.crm_case_tree_view_leads"/>
         <field name="arch" type="xml">
             <xpath expr="//field[@name='contact_name']" position="after">
+                <field name="request_type" optional="show"/>
                 <field name="storage_type" optional="show"/>
                 <field name="desired_start_date" optional="show"/>
             </xpath>

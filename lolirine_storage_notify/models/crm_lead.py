@@ -15,6 +15,9 @@ EXPEDITEUR_GM_DEFAUT = 'Lolirine Garde-meubles <gardemeublelolirine@gmail.com>'
 
 # Champs ajoutés par lolirine_contact_form (présents seulement si ce module est installé)
 CHAMPS_GARDE_MEUBLE = [
+    ('request_type', "Type de demande"),
+    ('birth_date', "Date de naissance"),
+    ('birth_place', "Lieu de naissance"),
     ('storage_type', "Taille souhaitée"),
     ('storage_duration', "Durée estimée"),
     ('desired_start_date', "Date d'entrée souhaitée"),
@@ -96,6 +99,10 @@ class CrmLead(models.Model):
         for champ, libelle in CHAMPS_GARDE_MEUBLE:
             if champ in self._fields:
                 ligne(libelle, self._lolirine_valeur_lisible(champ))
+        if 'id_card_recto' in self._fields and self['request_type'] == 'reservation':
+            recu = [c for c in ('recto', 'verso') if self['id_card_' + c]]
+            ligne(_("Carte d'identité"), _("reçue (recto et verso)") if len(recu) == 2
+                  else (_("incomplète : %s seulement") % recu[0] if recu else _("non reçue")))
         ligne(_("Équipe"), self.team_id.name)
         ligne(_("Vendeur"), self.user_id.name)
 
@@ -154,22 +161,29 @@ class CrmLead(models.Model):
         base = (self.env['website'].sudo().browse(1).get_base_url() or ICP.get_param('web.base.url') or '').rstrip('/')
         nom = self.contact_name or self.partner_name or _("Madame, Monsieur")
 
+        resa = 'request_type' in self._fields and self['request_type'] == 'reservation'
         recap = []
         for champ, libelle in CHAMPS_GARDE_MEUBLE:
-            if champ in self._fields and champ != 'how_did_you_hear':
+            if champ in self._fields and champ not in ('how_did_you_hear', 'request_type', 'birth_date', 'birth_place'):
                 valeur = self._lolirine_valeur_lisible(champ)
                 if valeur and valeur not in ('Je ne sais pas encore', 'unknown'):
                     recap.append(Markup('<li>%s : <strong>%s</strong></li>') % (libelle, valeur))
         bloc_recap = (Markup('<p style="margin:16px 0 4px;">Récapitulatif de votre demande :</p><ul>%s</ul>')
                       % Markup('').join(recap)) if recap else Markup('')
 
+        if resa:
+            intro = ("Merci pour votre demande de réservation chez Lolirine Garde-meubles. "
+                     "Nous revenons vers vous très rapidement (en général le jour même, sinon le jour ouvrable suivant) "
+                     "pour confirmer la disponibilité du box et préparer votre contrat.")
+        else:
+            intro = ("Merci pour votre message à Lolirine Garde-meubles. "
+                     "Nous vous répondons très rapidement (en général le jour même, sinon le jour ouvrable suivant). "
+                     "Si vous souhaitez déjà réserver, vous pouvez le faire en ligne via notre formulaire de réservation.")
         corps = Markup(
             '<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#222;max-width:640px;">'
             '<h2 style="color:#C91E18;margin:0 0 12px;">Votre demande est bien reçue</h2>'
             '<p>Bonjour %s,</p>'
-            '<p>Merci pour votre demande de réservation chez Lolirine Garde-meubles. '
-            'Nous revenons vers vous très rapidement (en général le jour même, sinon le jour ouvrable suivant) '
-            'pour confirmer la disponibilité du box et convenir de la suite.</p>'
+            '<p>%s</p>'
             '%s'
             '<p style="margin:16px 0 4px;">Bon à savoir :</p>'
             '<ul>'
@@ -185,10 +199,11 @@ class CrmLead(models.Model):
             'Bureau : lundi-jeudi 9h-18h, vendredi 9h-17h, samedi 10h-16h</p>'
             '<p style="color:#888;font-size:12px;">Vous pouvez répondre directement à cet e-mail.</p>'
             '</div>'
-        ) % (escape(nom), bloc_recap, base, base)
+        ) % (escape(nom), intro, bloc_recap, base, base)
 
         mail = self.env['mail.mail'].sudo().create({
-            'subject': 'Lolirine Garde-meubles — votre demande de réservation est bien reçue',
+            'subject': 'Lolirine Garde-meubles — votre %s est bien reçue' % (
+                'demande de réservation' if resa else "demande d'informations"),
             'body_html': corps,
             'email_to': self.email_from,
             'email_from': expediteur,

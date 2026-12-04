@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+import base64
 import re
 
 from odoo import http, _
@@ -46,12 +47,38 @@ class LolirineContactForm(http.Controller):
         countries = request.env['res.country'].sudo().search([])
         belgium = request.env.ref('base.be', raise_if_not_found=False)
 
+        box = self._code_box(kwargs.get('box'))
+        type_demande = kwargs.get('type')
+        if type_demande not in ('info', 'reservation'):
+            type_demande = 'reservation' if box else 'info'
         return request.render('lolirine_contact_form.contact_form_page', {
             'countries': countries,
             'default_country': belgium,
             # Box choisi sur le plan (/storage/plan → « Réserver ce box »)
-            'box_choisi': self._code_box(kwargs.get('box')),
+            'box_choisi': box,
+            # Demande d'informations / réservation (avec pièce d'identité)
+            'request_type': type_demande,
         })
+
+    @http.route('/devenir-client', type='http', auth='public', website=True, sitemap=False)
+    def devenir_client(self, **kwargs):
+        """Ancienne page d'inscription : remplacée par le formulaire en mode réservation."""
+        return request.redirect('/contact-garde-meubles?type=reservation', code=301)
+
+    # Pièce d'identité : photo ou PDF, 10 Mo maximum
+    TYPES_PIECE = ('image/', 'application/pdf')
+    TAILLE_MAX_PIECE = 10 * 1024 * 1024
+
+    def _lire_piece(self, fichier):
+        """(contenu base64, nom) d'un fichier envoyé, ou (False, False) s'il est absent ou refusé."""
+        if not fichier or not getattr(fichier, 'filename', None):
+            return False, False
+        contenu = fichier.read()
+        type_mime = (getattr(fichier, 'mimetype', '') or '').lower()
+        if not contenu or len(contenu) > self.TAILLE_MAX_PIECE or not type_mime.startswith(self.TYPES_PIECE):
+            _logger.warning("Pièce d'identité refusée (%s, %s octets)", type_mime, len(contenu or b''))
+            return False, False
+        return base64.b64encode(contenu), fichier.filename[:120]
 
     @staticmethod
     def _code_box(valeur):
@@ -77,9 +104,13 @@ class LolirineContactForm(http.Controller):
             if box:
                 demandes = f"Box choisi sur le plan : {box}" + (f"\n{demandes}" if demandes else '')
 
+            est_resa = post.get('request_type') == 'reservation'
+            intitule = "Réservation web" if est_resa else "Demande d'info web"
+
             # Récupérer les données du formulaire
             lead_vals = {
-                'name': f"Demande web - {name or 'Sans nom'}" + (f" - box {box}" if box else ''),
+                'name': f"{intitule} - {name or 'Sans nom'}" + (f" - box {box}" if box else ''),
+                'request_type': 'reservation' if est_resa else 'info',
                 'contact_name': contact_name,
                 'partner_name': name if is_company else '',
                 'email_from': post.get('email', ''),
@@ -112,6 +143,21 @@ class LolirineContactForm(http.Controller):
                 'type': 'lead',
             }
             
+            # Réservation : identité et carte d'identité recto / verso
+            if est_resa:
+                if post.get('contact_title') in ('madame', 'monsieur'):
+                    lead_vals['contact_title'] = post['contact_title']
+                if post.get('birth_date'):
+                    lead_vals['birth_date'] = post['birth_date']
+                lead_vals['birth_place'] = (post.get('birth_place') or '')[:80]
+                for cote in ('recto', 'verso'):
+                    contenu, nom_fichier = self._lire_piece(post.get('id_card_' + cote))
+                    if contenu:
+                        lead_vals['id_card_' + cote] = contenu
+                        lead_vals['id_card_%s_filename' % cote] = nom_fichier
+                if not (lead_vals.get('id_card_recto') and lead_vals.get('id_card_verso')):
+                    lead_vals['special_requests'] = ("⚠ Carte d'identité incomplète ou non reçue.\n" + (demandes or '')).strip()
+
             # Pays
             country_id = post.get('country_id')
             if country_id:
@@ -142,7 +188,11 @@ class LolirineContactForm(http.Controller):
 
             # Étiquettes : particulier / entreprise, durée du stockage
             Tag = request.env['crm.tag'].sudo()
-            noms_tags = ['GM · Entreprise' if is_company else 'GM · Particulier']
+            noms_tags = ['GM · Entreprise' if is_company else 'GM · Particulier',
+                         'GM · Réservation' if est_resa else "GM · Demande d'info"]
+            for nom_tag in noms_tags[1:]:
+                if not Tag.search([('name', '=', nom_tag)], limit=1):
+                    Tag.create({'name': nom_tag})
             duree = post.get('storage_duration')
             if duree == 'long':
                 noms_tags.append('GM · Longue durée')
