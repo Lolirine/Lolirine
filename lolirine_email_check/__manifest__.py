@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': "Lolirine - Vérification des adresses e-mail",
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.0.1',
     'category': 'Website',
     'summary': "Contrôle des adresses e-mail encodées sur le site (inscription espace client, formulaires)",
     'description': """

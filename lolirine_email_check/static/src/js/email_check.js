@@ -98,6 +98,11 @@
             var ok = !valeur || !original || valeur.toLowerCase() === (original.value || '').trim().toLowerCase();
             return afficher(champ, ok ? null : {texte: 'Les deux adresses e-mail ne correspondent pas.'});
         }
+        // l'adresse a changé : la confirmation qui la vise est revérifiée
+        if (champ.form && champ.name) {
+            var conf = champ.form.querySelector('[data-lr-email-confirm="' + champ.name + '"]');
+            if (conf && conf.value) { verifier(conf); }
+        }
         return afficher(champ, probleme(valeur));
     }
 
