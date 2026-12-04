@@ -108,3 +108,38 @@
     50% { transform: scale(1.05); }
     100% { transform: scale(1); }
 }
+
+/* ═══════════════════════════════════════════════════════
+   Bouton WhatsApp flottant du site garde-meuble — même forme que
+   la bulle de l'assistant (carré arrondi 64 px), juste au-dessus
+   ═══════════════════════════════════════════════════════ */
+.gm-whatsapp {
+    position: fixed; right: 24px; bottom: 100px; z-index: 99998;
+    width: 64px; height: 64px; border-radius: 20px;
+    display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #25d366, #128c7e);
+    color: #fff !important; text-decoration: none !important;
+    box-shadow: 0 4px 25px rgba(18, 140, 126, .4);
+    transition: transform .3s cubic-bezier(.4, 0, .2, 1), box-shadow .3s ease;
+}
+.gm-whatsapp .fa { font-size: 30px; line-height: 1; }
+.gm-whatsapp:hover { transform: scale(1.08) translateY(-2px); box-shadow: 0 6px 30px rgba(18, 140, 126, .5); }
+.gm-whatsapp-label {
+    position: absolute; right: 76px; top: 50%;
+    transform: translate(8px, -50%); opacity: 0; pointer-events: none;
+    white-space: nowrap; padding: 6px 12px; border-radius: 12px;
+    background: #fff; color: #128c7e; font-weight: 600; font-size: .9rem;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .12);
+    transition: opacity .2s ease, transform .2s ease;
+}
+.gm-whatsapp:hover .gm-whatsapp-label,
+.gm-whatsapp:focus-visible .gm-whatsapp-label { opacity: 1; transform: translate(0, -50%); }
+body:has(.gm-whatsapp) .lai-teaser { bottom: 176px; }
+@media (max-width: 480px) {
+    .gm-whatsapp { right: 8px; bottom: 78px; width: 56px; height: 56px; border-radius: 16px; }
+    .gm-whatsapp .fa { font-size: 26px; }
+    .gm-whatsapp-label { display: none; }
+    body:has(.gm-whatsapp) .lai-teaser { bottom: 146px; }
+}
+@media print { .gm-whatsapp { display: none; } }
+body.editor_enable .gm-whatsapp { display: none !important; }

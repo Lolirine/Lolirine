@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Bouton WhatsApp flottant du site garde-meuble (même présentation que sur le Pool Store) -->
+    <template id="gm_whatsapp_button" name="Bouton WhatsApp garde-meuble" inherit_id="website.layout" priority="61">
+        <xpath expr="//div[@id='wrapwrap']" position="inside">
+            <t t-set="gm_wa" t-value="request.env['ir.config_parameter'].sudo().get_param('lolirine_contact_form.whatsapp', '32497444146')"/>
+            <t t-set="gm_wa_site" t-value="request.env['ir.config_parameter'].sudo().get_param('lolirine_contact_form.whatsapp_website_id', '1')"/>
+            <t t-if="gm_wa and website and str(website.id) == gm_wa_site">
+                <t t-set="gm_wa_txt" t-value="('Bonjour, je vous contacte au sujet du %s.' % product.name) if product and product._name == 'product.template' else 'Bonjour, je vous contacte au sujet de la location d\'un box de garde-meuble.'"/>
+                <a class="gm-whatsapp" target="_blank" rel="noopener"
+                   t-att-href="'https://wa.me/%s?text=%s' % (gm_wa, quote_plus(gm_wa_txt))"
+                   aria-label="Nous écrire sur WhatsApp" title="Nous écrire sur WhatsApp">
+                    <i class="fa fa-whatsapp" aria-hidden="true"/>
+                    <span class="gm-whatsapp-label">WhatsApp</span>
+                </a>
+            </t>
+        </xpath>
+    </template>
+</odoo>

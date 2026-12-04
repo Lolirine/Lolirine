@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Lolirine - Formulaire Contact Optimisé',
-    'version': '19.0.1.2.0',
+    'version': '19.0.1.2.1',
     'category': 'Website',
     'summary': 'Formulaire de contact optimisé pour la création d\'abonnements garde-meubles',
     'description': '''
@@ -27,6 +27,7 @@
         'views/contact_form_template.xml',
         'views/crm_lead_views.xml',
         'views/menu.xml',
+        'views/whatsapp.xml',
     ],
     'assets': {
         'web.assets_frontend': [
