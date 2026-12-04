@@ -11,6 +11,8 @@
                 <field name="phone"/>
                 <field name="size_category"/>
                 <field name="box_id"/>
+                <field name="date_souhaitee"/>
+                <field name="duree_souhaitee" optional="show"/>
                 <field name="state" widget="badge"
                        decoration-info="state == 'waiting'" decoration-success="state == 'notified'"/>
                 <field name="notified_box_id" optional="show"/>
@@ -28,6 +30,13 @@
                     <field name="state" widget="statusbar" options="{'clickable': '1'}"/>
                 </header>
                 <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_voir_piste" type="object" class="oe_stat_button" icon="fa-handshake-o"
+                                invisible="not lead_id and not lead_ref">
+                            <div class="o_stat_info"><span class="o_stat_text">Piste CRM</span></div>
+                        </button>
+                    </div>
+                    <field name="lead_ref" invisible="1"/>
                     <group>
                         <group>
                             <field name="name"/>
@@ -37,6 +46,10 @@
                         <group>
                             <field name="size_category"/>
                             <field name="box_id"/>
+                            <field name="date_souhaitee"/>
+                            <field name="duree_souhaitee"/>
+                            <field name="a_prevenir"/>
+                            <field name="lead_id"/>
                             <field name="notified_box_id"/>
                             <field name="notified_date"/>
                         </group>
@@ -55,8 +68,10 @@
         <field name="context">{'search_default_waiting': 1}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Aucune inscription en liste d'attente</p>
-            <p>Les visiteurs s'inscrivent depuis la page « Disponibilité ». Ils sont prévenus automatiquement par e-mail
-               dès qu'un box de la taille demandée passe à « Disponible » ou « Bientôt disponible ».</p>
+            <p>Les visiteurs s'inscrivent depuis la page « Disponibilité » en indiquant la taille et la date souhaitées.
+               Ils sont prévenus automatiquement par e-mail dès qu'un box de la taille demandée passe à « Disponible »
+               ou « Bientôt disponible », si leur date est dans les 30 jours ; sinon la tâche quotidienne les prévient
+               quand leur date approche.</p>
         </field>
     </record>
 
@@ -69,8 +84,10 @@
                 <field name="email"/>
                 <filter name="waiting" string="En attente" domain="[('state', '=', 'waiting')]"/>
                 <filter name="notified" string="Prévenus" domain="[('state', '=', 'notified')]"/>
+                <filter name="actifs" string="En cours (en attente ou prévenus)" domain="[('state', 'in', ('waiting', 'notified'))]"/>
                 <group>
                     <filter name="by_size" string="Taille" context="{'group_by': 'size_category'}"/>
+                    <filter name="by_date" string="Date souhaitée (mois)" context="{'group_by': 'date_souhaitee:month'}"/>
                 </group>
             </search>
         </field>
@@ -79,16 +96,91 @@
     <menuitem id="menu_storage_waitlist" name="Liste d'attente" parent="menu_reservations"
               action="action_storage_waitlist" sequence="20"/>
 
+    <!-- Fiche box : bouton « Liste d'attente » (inscrits qui correspondent à ce box) -->
+    <record id="view_storage_box_form_waitlist" model="ir.ui.view">
+        <field name="name">storage.box.form.waitlist</field>
+        <field name="model">storage.box</field>
+        <field name="inherit_id" ref="storage_plan_module.view_storage_box_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_voir_liste_attente" type="object" class="oe_stat_button" icon="fa-hourglass-half">
+                    <field name="waitlist_count" widget="statinfo" string="Liste d'attente"/>
+                </button>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- CRM : pistes de la liste d'attente du garde-meuble -->
+    <record id="view_crm_lead_list_waitlist" model="ir.ui.view">
+        <field name="name">crm.lead.list.waitlist.garde.meuble</field>
+        <field name="model">crm.lead</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <list string="Liste d'attente garde-meuble" decoration-success="waitlist_box_libere_id"
+                  decoration-muted="waitlist_etat in ('done', 'cancelled')">
+                <field name="create_date" string="Inscrit le" widget="date"/>
+                <field name="contact_name"/>
+                <field name="email_from"/>
+                <field name="phone"/>
+                <field name="waitlist_taille"/>
+                <field name="waitlist_date_souhaitee"/>
+                <field name="waitlist_duree" optional="show"/>
+                <field name="waitlist_etat" widget="badge" decoration-info="waitlist_etat == 'waiting'"
+                       decoration-success="waitlist_etat == 'notified'"/>
+                <field name="waitlist_box_libere_id"/>
+                <field name="activity_ids" widget="list_activity" optional="show"/>
+                <field name="user_id" optional="hide"/>
+                <field name="stage_id" optional="hide"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_crm_lead_search_waitlist" model="ir.ui.view">
+        <field name="name">crm.lead.search.waitlist.garde.meuble</field>
+        <field name="model">crm.lead</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="contact_name"/>
+                <field name="email_from"/>
+                <field name="waitlist_box_libere_id"/>
+                <filter name="en_cours" string="En cours" domain="[('waitlist_etat', 'in', ('waiting', 'notified'))]"/>
+                <filter name="box_libere" string="Un box correspondant s'est libéré" domain="[('waitlist_box_libere_id', '!=', False)]"/>
+                <group>
+                    <filter name="par_box" string="Box libéré" context="{'group_by': 'waitlist_box_libere_id'}"/>
+                    <filter name="par_taille" string="Taille" context="{'group_by': 'waitlist_taille'}"/>
+                    <filter name="par_mois" string="Mois souhaité" context="{'group_by': 'waitlist_date_souhaitee:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_crm_lead_waitlist" model="ir.actions.act_window">
+        <field name="name">Liste d'attente garde-meuble</field>
+        <field name="res_model">crm.lead</field>
+        <field name="view_mode">list,form,kanban</field>
+        <field name="domain">[('waitlist_ids', '!=', False)]</field>
+        <field name="context">{'search_default_en_cours': 1, 'active_test': False}</field>
+        <field name="search_view_id" ref="view_crm_lead_search_waitlist"/>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'list', 'view_id': ref('view_crm_lead_list_waitlist')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Aucune inscription en liste d'attente</p>
+            <p>Chaque inscription du site crée une piste. Quand un box qui correspond se libère, la piste reçoit
+               une note, l'étiquette « GM · Box libéré » et, si le client a été prévenu, une activité « à rappeler ».</p>
+        </field>
+    </record>
+    <menuitem id="menu_crm_waitlist_garde_meuble" name="Liste d'attente garde-meuble"
+              parent="crm.crm_menu_sales" action="action_crm_lead_waitlist" sequence="30"/>
+
     <!-- Bloc « liste d'attente » affiché sur la page Disponibilité -->
     <template id="waitlist_block" name="Bloc liste d'attente">
         <section id="attente" class="py-5" style="background:#fff5f5;">
             <div class="container" style="max-width: 760px;">
-                <h2 class="text-center mb-2" style="color:#C91E18;">Aucun box ne vous convient pour l'instant ?</h2>
-                <p class="text-center text-muted mb-4">Inscrivez-vous sur notre liste d'attente : vous recevez un e-mail
-                    dès qu'un box de la taille souhaitée se libère.</p>
+                <h2 class="text-center mb-2" style="color:#C91E18;">Réservez votre place pour la date de votre choix</h2>
+                <p class="text-center text-muted mb-4">Pas de box libre maintenant, ou vous déménagez plus tard ?
+                    Indiquez la taille et la date souhaitées : vous recevez un e-mail dès qu'un box qui vous convient se libère
+                    pour cette période, et vous décidez alors de le louer.</p>
                 <t t-if="request.params.get('attente') == 'ok'">
-                    <div class="alert alert-success text-center">Merci, vous êtes bien inscrit(e) sur la liste d'attente.
-                        Nous vous prévenons dès qu'un box se libère.</div>
+                    <div class="alert alert-success text-center">Merci, votre demande est enregistrée.
+                        Nous vous prévenons par e-mail dès qu'un box de la taille souhaitée se libère pour votre date.</div>
                 </t>
                 <t t-else="">
                 <div t-if="request.params.get('attente') == 'email'" class="alert alert-danger text-center">
@@ -107,10 +199,30 @@
                             <option value="box_xlarge">Très grand box (30 m³)</option>
                         </select>
                     </div>
+                    <div class="col-md-6">
+                        <label class="form-label small text-muted mb-1" for="attente_date">Location souhaitée à partir du</label>
+                        <input type="date" name="date_souhaitee" id="attente_date" class="form-control"
+                               t-att-min="datetime.date.today().isoformat()"
+                               t-att-max="(datetime.date.today() + datetime.timedelta(days=730)).isoformat()"/>
+                        <div class="form-text">Laissez vide : dès que possible.</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small text-muted mb-1" for="attente_duree">Durée envisagée</label>
+                        <select name="duree_souhaitee" id="attente_duree" class="form-select">
+                            <option value="">— choisir —</option>
+                            <option value="1_3">1 à 3 mois</option>
+                            <option value="3_6">3 à 6 mois</option>
+                            <option value="6_12">6 mois à 1 an</option>
+                            <option value="plus12">Plus d'un an</option>
+                            <option value="indet">Je ne sais pas encore</option>
+                        </select>
+                    </div>
                     <div class="col-12"><input type="text" name="box_code" id="attente_box" class="form-control"
                            placeholder="Un box précis ? (ex. 2G49) — facultatif" t-att-value="request.params.get('box', '')"/></div>
+                    <div class="col-12"><textarea name="message" class="form-control" rows="2" maxlength="1000"
+                           placeholder="Un mot sur votre projet (facultatif)"/></div>
                     <div class="col-12 text-center mt-2">
-                        <button type="submit" class="btn btn-danger px-4">M'inscrire sur la liste d'attente</button>
+                        <button type="submit" class="btn btn-danger px-4">Enregistrer ma demande</button>
                     </div>
                 </form>
                 </t>

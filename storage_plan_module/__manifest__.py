@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Plan Interactif Garde-Meubles',
-    'version': '19.0.1.1.2',
+    'version': '19.0.1.2.0',
     'category': 'Services',
     'summary': 'Gestion interactive des boxes de stockage',
     'description': """
@@ -19,7 +19,7 @@
     """,
     'author': 'Lolirine SPRL',
     'website': 'https://www.lolirine.be',
-    'depends': ['base', 'mail', 'website', 'portal', 'sale_subscription'],
+    'depends': ['base', 'mail', 'website', 'portal', 'sale_subscription', 'crm'],
     'data': [
         'security/ir.model.access.csv',
         'views/storage_box_views.xml',
@@ -34,6 +34,7 @@
         'data/floor_data.xml',
         'data/status_color_data.xml',
         'data/storage_furniture_data.xml',
+        'data/storage_waitlist_cron.xml',
     ],
     'assets': {
         'web.assets_frontend': [

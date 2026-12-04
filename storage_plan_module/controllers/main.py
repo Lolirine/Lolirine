@@ -347,7 +347,8 @@ class StorageWaitlistController(http.Controller):
                 csrf=True, sitemap=False)
     def waitlist_submit(self, **post):
         import re as _re
-        from odoo.addons.storage_plan_module.models.storage_waitlist import TAILLES
+        from datetime import date, timedelta
+        from odoo.addons.storage_plan_module.models.storage_waitlist import TAILLES, DUREES
         nom = (post.get('name') or '').strip()[:120]
         from odoo.addons.lolirine_email_check.tools import verifier_email
         email, erreur_email = verifier_email((post.get('email') or '')[:160])
@@ -359,10 +360,23 @@ class StorageWaitlistController(http.Controller):
         code = _re.sub(r'[^A-Za-z0-9]', '', post.get('box_code') or '').upper()[:10]
         env = request.env
         box = env['storage.box'].sudo().search([('name', '=', code)], limit=1) if code else env['storage.box']
+        # date souhaitée : entre aujourd'hui et deux ans (sinon « dès que possible »)
+        date_souhaitee = False
+        try:
+            d = date.fromisoformat((post.get('date_souhaitee') or '')[:10])
+            if date.today() <= d <= date.today() + timedelta(days=730):
+                date_souhaitee = d
+        except ValueError:
+            pass
+        duree = post.get('duree_souhaitee') if post.get('duree_souhaitee') in dict(DUREES) else False
         inscrit = env['storage.waitlist'].sudo().create({
             'name': nom, 'email': email, 'phone': (post.get('phone') or '').strip()[:40],
             'size_category': taille, 'box_id': box.id or False,
+            'date_souhaitee': date_souhaitee, 'duree_souhaitee': duree,
+            'message': (post.get('message') or '').strip()[:1000] or False,
         })
+        quand = ('à partir du %s' % date_souhaitee.strftime('%d/%m/%Y')) if date_souhaitee else 'dès que possible'
+
         # Piste CRM dans l'équipe Garde-meuble (alerte Gmail + Telegram via lolirine_storage_notify)
         if 'crm.lead' in env:
             try:
@@ -373,18 +387,20 @@ class StorageWaitlistController(http.Controller):
                     tag = env['crm.tag'].sudo().search([('name', '=', "GM · Liste d'attente")], limit=1) or \
                         env['crm.tag'].sudo().create({'name': "GM · Liste d'attente"})
                     vals = {
-                        'name': "Liste d'attente - %s - %s" % (nom, box.name if box else dict(TAILLES)[taille]),
+                        'name': "Liste d'attente - %s - %s - %s" % (nom, box.name if box else dict(TAILLES)[taille], quand),
                         'contact_name': nom, 'email_from': email, 'phone': inscrit.phone,
                         'type': 'lead', 'tag_ids': [(6, 0, tag.ids)],
-                        'description': "Inscription sur la liste d'attente : %s%s." % (
-                            dict(TAILLES)[taille], (' (box %s)' % box.name) if box else ''),
+                        'description': "Inscription sur la liste d'attente : %s%s, location souhaitée %s%s.%s" % (
+                            dict(TAILLES)[taille], (' (box %s)' % box.name) if box else '', quand,
+                            (' pour %s' % dict(DUREES)[duree].lower()) if duree else '',
+                            ('\nMessage : %s' % inscrit.message) if inscrit.message else ''),
                     }
                     if equipe:
                         vals['team_id'] = equipe.id
                         if equipe.user_id:
                             vals['user_id'] = equipe.user_id.id
                     lead = Lead.with_context(lolirine_notify_lead=True).create(vals)
-                    inscrit.lead_ref = lead.id
+                    inscrit.write({'lead_ref': lead.id, 'lead_id': lead.id})
             except Exception:  # noqa: BLE001
                 import logging
                 logging.getLogger(__name__).exception("Liste d'attente : piste CRM non créée")
