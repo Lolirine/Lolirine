@@ -5,6 +5,14 @@ from odoo import api, fields, models, _
 class ProductTemplate(models.Model):
     _inherit = 'product.template'
 
+    # Correctif sale_subscription (Odoo 19) : les règles de prix d'abonnement sont réservées aux
+    # vendeurs. Or la fiche web d'un produit abonnement (les box) les lit pour le visiteur, qui
+    # reçoit une erreur 403. On ouvre la lecture au public et aux clients portail ; la règle
+    # d'accès multi-société reste en place et les prix affichés sont de toute façon publics.
+    subscription_rule_ids = fields.One2many(
+        groups='sales_team.group_sale_salesman,base.group_portal,base.group_public',
+    )
+
     # Champ pour identifier si c'est un box de stockage
     is_storage_box = fields.Boolean(
         string="Box de stockage",
