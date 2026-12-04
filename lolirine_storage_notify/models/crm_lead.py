@@ -188,7 +188,7 @@ class CrmLead(models.Model):
             '<p style="margin:16px 0 4px;">Bon à savoir :</p>'
             '<ul>'
             '<li>Loyer mensuel TVA comprise, 15 € de frais de dossier uniques, caution de 2 mois de loyer.</li>'
-            '<li>Accès à votre box 24h/24 et 7j/7 avec votre badge personnel.</li>'
+            '<li>Accès à votre box 24h/24 et 7j/7 avec votre code d\'accès personnel.</li>'
             '<li>Préavis de départ : 15 jours avant la fin de la période en cours.</li>'
             '<li>Pensez à vérifier que votre assurance habitation couvre les biens entreposés.</li>'
             '</ul>'

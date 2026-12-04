@@ -27,7 +27,7 @@ class Website(models.Model):
             '@id': base + '/#garde-meuble',
             'name': 'Lolirine Garde-meubles',
             'description': ("Garde-meuble et self-stockage à Boninne (Namur) : box sécurisés de 10 à 30 m³, "
-                            "accès 24h/24 et 7j/7 par badge personnel, prix TVA comprise."),
+                            "accès 24h/24 et 7j/7 par code personnel, prix TVA comprise."),
             'url': base + '/',
             'logo': '%s/web/image/website/%s/logo' % (base, self.id),
             'image': '%s/web/image/website/%s/logo' % (base, self.id),

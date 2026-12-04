@@ -39,7 +39,7 @@
         <strong>À retenir :</strong>
     </p>
     <ul>
-        <li>Accès à votre box <strong>24h/24, 7j/7</strong> par badge individuel ;</li>
+        <li>Accès à votre box <strong>24h/24, 7j/7</strong> avec votre code d'accès personnel ;</li>
         <li>Site sécurisé : vidéosurveillance et locaux propres et secs ;</li>
         <li>Location <strong>sans engagement de longue durée</strong> — renouvellement de mois en mois ;</li>
         <li t-if="object.validity_date">
