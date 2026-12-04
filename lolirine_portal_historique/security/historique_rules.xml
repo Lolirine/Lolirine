@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="rule_hist_contrat_portal" model="ir.rule">
+        <field name="name">Anciens contrats : le client ne voit que les siens</field>
+        <field name="model_id" ref="model_lolirine_historique_contrat"/>
+        <field name="domain_force">[('partner_id', 'child_of', [user.partner_id.commercial_partner_id.id])]</field>
+        <field name="groups" eval="[(4, ref('base.group_portal'))]"/>
+    </record>
+    <record id="rule_hist_facture_portal" model="ir.rule">
+        <field name="name">Anciennes factures : le client ne voit que les siennes</field>
+        <field name="model_id" ref="model_lolirine_historique_facture"/>
+        <field name="domain_force">[('partner_id', 'child_of', [user.partner_id.commercial_partner_id.id])]</field>
+        <field name="groups" eval="[(4, ref('base.group_portal'))]"/>
+    </record>
+    <record id="rule_hist_ligne_portal" model="ir.rule">
+        <field name="name">Lignes d'anciennes factures : le client ne voit que les siennes</field>
+        <field name="model_id" ref="model_lolirine_historique_facture_ligne"/>
+        <field name="domain_force">[('facture_id.partner_id', 'child_of', [user.partner_id.commercial_partner_id.id])]</field>
+        <field name="groups" eval="[(4, ref('base.group_portal'))]"/>
+    </record>
+</odoo>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_hist_import_form" model="ir.ui.view">
+        <field name="name">lolirine.historique.import.form</field>
+        <field name="model">lolirine.historique.import</field>
+        <field name="arch" type="xml">
+            <form>
+                <field name="etat" invisible="1"/>
+                <div invisible="etat != 'choix'">
+                    <p>Choisissez la dernière sauvegarde de www.lolirine.be (dossier <code>backups</code> du site,
+                        fichier <code>.sql.gz</code> ou <code>.sql</code>). Les contrats et les factures d'avant 2026
+                        seront rattachés aux fiches clients et visibles dans leur espace client.</p>
+                    <p class="text-muted">L'import remplace le précédent : vous pouvez le relancer avec une sauvegarde plus récente.
+                        Aucune écriture comptable n'est créée et aucune donnée d'identité (carte, registre national) n'est reprise.</p>
+                    <group>
+                        <field name="fichier" filename="nom_fichier"/>
+                        <field name="nom_fichier" invisible="1"/>
+                    </group>
+                </div>
+                <field name="resultat" invisible="etat != 'fait'" nolabel="1"/>
+                <footer>
+                    <button name="action_importer" type="object" string="Importer" class="btn-primary" invisible="etat != 'choix'"/>
+                    <button string="Fermer" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_hist_import" model="ir.actions.act_window">
+        <field name="name">Importer l'historique lolirine.be</field>
+        <field name="res_model">lolirine.historique.import</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+    <menuitem id="menu_hist_import" name="Importer une sauvegarde" parent="menu_historique_root"
+              action="action_hist_import" sequence="90" groups="base.group_system"/>
+</odoo>

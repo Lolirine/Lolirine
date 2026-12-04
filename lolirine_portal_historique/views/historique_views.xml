@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Factures -->
+    <record id="view_hist_facture_list" model="ir.ui.view">
+        <field name="name">lolirine.historique.facture.list</field>
+        <field name="model">lolirine.historique.facture</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="numero"/>
+                <field name="date_facture"/>
+                <field name="partner_id"/>
+                <field name="contrat_id" optional="show"/>
+                <field name="montant_htva" sum="Total HTVA" optional="hide"/>
+                <field name="montant_tvac" sum="Total TVAC"/>
+                <field name="date_paiement"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_hist_facture_form" model="ir.ui.view">
+        <field name="name">lolirine.historique.facture.form</field>
+        <field name="model">lolirine.historique.facture</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0" delete="0">
+                <header>
+                    <button name="%(lolirine_portal_historique.action_report_hist_facture)d" type="action"
+                            string="Imprimer" class="btn-primary"/>
+                </header>
+                <sheet>
+                    <div class="alert alert-info" role="alert">Facture émise par l'ancienne plateforme www.lolirine.be,
+                        conservée pour consultation : elle ne fait pas partie de la comptabilité Odoo.</div>
+                    <h1><field name="numero"/></h1>
+                    <group>
+                        <group>
+                            <field name="partner_id"/>
+                            <field name="contrat_id"/>
+                        </group>
+                        <group>
+                            <field name="date_facture"/>
+                            <field name="date_paiement"/>
+                            <field name="montant_tvac"/>
+                        </group>
+                    </group>
+                    <field name="ligne_ids">
+                        <list>
+                            <field name="intitule"/>
+                            <field name="quantite"/>
+                            <field name="prix_unitaire_tvac"/>
+                            <field name="taux_tva"/>
+                            <field name="total_tvac"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_hist_facture_search" model="ir.ui.view">
+        <field name="name">lolirine.historique.facture.search</field>
+        <field name="model">lolirine.historique.facture</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="numero"/>
+                <field name="partner_id"/>
+                <field name="contrat_id"/>
+                <group>
+                    <filter name="groupby_annee" string="Année" context="{'group_by': 'annee'}"/>
+                    <filter name="groupby_client" string="Client" context="{'group_by': 'partner_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_hist_facture" model="ir.actions.act_window">
+        <field name="name">Anciennes factures (lolirine.be)</field>
+        <field name="res_model">lolirine.historique.facture</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_hist_facture_search"/>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'list', 'view_id': ref('view_hist_facture_list')}), (0, 0, {'view_mode': 'form', 'view_id': ref('view_hist_facture_form')})]"/>
+        <field name="context">{'search_default_groupby_annee': 1}</field>
+    </record>
+
+    <!-- Contrats -->
+    <record id="view_hist_contrat_list" model="ir.ui.view">
+        <field name="name">lolirine.historique.contrat.list</field>
+        <field name="model">lolirine.historique.contrat</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="numero"/>
+                <field name="partner_id"/>
+                <field name="boxes"/>
+                <field name="date_debut"/>
+                <field name="date_cloture"/>
+                <field name="loyer_mensuel"/>
+                <field name="statut"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_hist_contrat_search" model="ir.ui.view">
+        <field name="name">lolirine.historique.contrat.search</field>
+        <field name="model">lolirine.historique.contrat</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="numero"/>
+                <field name="partner_id"/>
+                <field name="boxes"/>
+                <filter name="actif" string="En cours" domain="[('statut', '=', 'actif')]"/>
+                <filter name="cloture" string="Clôturés" domain="[('statut', '!=', 'actif')]"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_hist_contrat" model="ir.actions.act_window">
+        <field name="name">Anciens contrats (lolirine.be)</field>
+        <field name="res_model">lolirine.historique.contrat</field>
+        <field name="view_mode">list</field>
+        <field name="search_view_id" ref="view_hist_contrat_search"/>
+        <field name="view_id" ref="view_hist_contrat_list"/>
+    </record>
+
+    <!-- Bouton sur la fiche contact -->
+    <record id="view_partner_form_historique" model="ir.ui.view">
+        <field name="name">res.partner.form.historique.lolirine</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_voir_historique" type="object" class="oe_stat_button" icon="fa-history"
+                        invisible="historique_facture_count == 0" groups="base.group_user">
+                    <div class="o_stat_info">
+                        <span class="o_stat_value"><field name="historique_facture_count"/></span>
+                        <span class="o_stat_text">Factures lolirine.be</span>
+                    </div>
+                </button>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Menus : Box de stockage > Historique lolirine.be -->
+    <menuitem id="menu_historique_root" name="Historique lolirine.be"
+              parent="storage_plan_module.menu_storage_plan_root" sequence="80"/>
+    <menuitem id="menu_hist_factures" name="Anciennes factures" parent="menu_historique_root"
+              action="action_hist_facture" sequence="10"/>
+    <menuitem id="menu_hist_contrats" name="Anciens contrats" parent="menu_historique_root"
+              action="action_hist_contrat" sequence="20"/>
+</odoo>

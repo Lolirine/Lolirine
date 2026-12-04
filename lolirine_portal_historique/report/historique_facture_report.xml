@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_hist_facture" model="ir.actions.report">
+        <field name="name">Ancienne facture lolirine.be</field>
+        <field name="model">lolirine.historique.facture</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">lolirine_portal_historique.report_hist_facture</field>
+        <field name="report_file">lolirine_portal_historique.report_hist_facture</field>
+        <field name="print_report_name">'Facture %s' % object.numero.replace('/', '-')</field>
+        <field name="binding_model_id" ref="model_lolirine_historique_facture"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_hist_facture_document">
+        <t t-call="web.external_layout">
+            <t t-set="company" t-value="o.company_id or res_company"/>
+            <div class="page">
+                <div class="row mb-4">
+                    <div class="col-6">
+                        <h2 class="mb-1">Facture <span t-field="o.numero"/></h2>
+                        <div>Date : <span t-field="o.date_facture"/></div>
+                        <div t-if="o.contrat_id">Contrat : <span t-field="o.contrat_id.numero"/>
+                            <t t-if="o.contrat_id.boxes"> — box <span t-field="o.contrat_id.boxes"/></t></div>
+                    </div>
+                    <div class="col-6">
+                        <strong t-field="o.partner_id.commercial_partner_id.name"/>
+                        <div t-field="o.partner_id.commercial_partner_id"
+                             t-options="{'widget': 'contact', 'fields': ['address'], 'no_marker': True}"/>
+                        <div t-if="o.partner_id.commercial_partner_id.vat">TVA : <span t-field="o.partner_id.commercial_partner_id.vat"/></div>
+                    </div>
+                </div>
+
+                <table class="table table-sm o_main_table">
+                    <thead>
+                        <tr>
+                            <th>Désignation</th>
+                            <th class="text-end">Quantité</th>
+                            <th class="text-end">Prix unitaire TVAC</th>
+                            <th class="text-end">TVA</th>
+                            <th class="text-end">Total TVAC</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr t-foreach="o.ligne_ids" t-as="l">
+                            <td t-out="l.intitule"/>
+                            <td class="text-end" t-out="'%g' % l.quantite"/>
+                            <td class="text-end" t-out="'%.2f €' % l.prix_unitaire_tvac"/>
+                            <td class="text-end" t-out="'%g %%' % l.taux_tva"/>
+                            <td class="text-end" t-out="'%.2f €' % l.total_tvac"/>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div class="row justify-content-end">
+                    <div class="col-5">
+                        <table class="table table-sm">
+                            <tr t-foreach="o._taux_tva()" t-as="t">
+                                <td>Base HTVA <t t-out="'%g' % t[0]"/> %</td>
+                                <td class="text-end" t-out="'%.2f €' % t[1]"/>
+                            </tr>
+                            <tr t-foreach="o._taux_tva()" t-as="t">
+                                <td>TVA <t t-out="'%g' % t[0]"/> %</td>
+                                <td class="text-end" t-out="'%.2f €' % t[2]"/>
+                            </tr>
+                            <tr class="fw-bold">
+                                <td>Total TVAC</td>
+                                <td class="text-end" t-out="'%.2f €' % o.montant_tvac"/>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+                <p t-if="o.date_paiement" class="mt-3"><strong>Payée le <span t-field="o.date_paiement"/>.</strong></p>
+                <p class="text-muted small mt-4">Duplicata d'une facture émise par l'ancienne plateforme www.lolirine.be,
+                    reproduit à partir de ses données pour consultation.</p>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_hist_facture">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="lolirine_portal_historique.report_hist_facture_document"/>
+            </t>
+        </t>
+    </template>
+</odoo>

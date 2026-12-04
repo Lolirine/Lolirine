@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Entrée sur l'accueil de l'espace client (garde-meuble uniquement, pas sur le site Pool Store) -->
+    <template id="portal_my_home_historique" name="Historique lolirine.be" inherit_id="portal.portal_my_home" priority="45">
+        <div id="portal_client_category" position="inside">
+            <t t-if="not website or website.id != 6" t-call="portal.portal_docs_entry">
+                <t t-set="icon" t-value="'/lolirine_portal_historique/static/description/historique.svg'"/>
+                <t t-set="title">Historique de vos locations</t>
+                <t t-set="url" t-value="'/my/historique'"/>
+                <t t-set="text">Vos anciens contrats et vos factures d'avant 2026</t>
+                <t t-set="placeholder_count" t-value="'historique_count'"/>
+            </t>
+        </div>
+    </template>
+
+    <template id="portal_breadcrumbs_historique" inherit_id="portal.portal_breadcrumbs" priority="45">
+        <xpath expr="//ol[hasclass('o_portal_submenu')]" position="inside">
+            <li t-if="page_name == 'historique'" class="breadcrumb-item active">Historique de vos locations</li>
+        </xpath>
+    </template>
+
+    <template id="portal_my_historique" name="Historique de vos locations">
+        <t t-call="portal.portal_layout">
+            <t t-set="breadcrumbs_searchbar" t-value="True"/>
+            <t t-call="portal.portal_searchbar">
+                <t t-set="title">Historique de vos locations</t>
+            </t>
+            <p class="text-muted">Vos contrats et factures émis avant le 1er janvier 2026, sur notre ancienne plateforme.
+                Les factures depuis 2026 se trouvent dans <a href="/my/invoices">vos factures</a>.</p>
+
+            <div t-if="not contrats and not factures" class="alert alert-info" role="alert">
+                Aucun historique antérieur à 2026 n'est rattaché à votre compte. Une question ?
+                <a href="/contact-garde-meubles">Écrivez-nous</a>.
+            </div>
+
+            <t t-if="contrats">
+                <h4 class="mt-4">Vos contrats</h4>
+                <t t-call="portal.portal_table">
+                    <thead>
+                        <tr class="active">
+                            <th>Contrat</th>
+                            <th>Box</th>
+                            <th class="d-none d-md-table-cell">Début</th>
+                            <th class="d-none d-md-table-cell">Fin</th>
+                            <th class="text-end">Statut</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr t-foreach="contrats" t-as="c">
+                            <td t-out="c.numero"/>
+                            <td t-out="c.boxes or '—'"/>
+                            <td class="d-none d-md-table-cell"><span t-field="c.date_debut"/></td>
+                            <td class="d-none d-md-table-cell"><span t-field="c.date_cloture"/></td>
+                            <td class="text-end">
+                                <span t-if="c.statut == 'actif'" class="badge text-bg-success">En cours</span>
+                                <span t-else="" class="badge text-bg-secondary">Clôturé</span>
+                            </td>
+                        </tr>
+                    </tbody>
+                </t>
+            </t>
+
+            <t t-if="factures">
+                <h4 class="mt-4">Vos factures
+                    <small class="text-muted">— <t t-out="len(factures)"/> facture(s), <t t-out="'%.2f' % total_tvac"/> € TVAC</small>
+                </h4>
+                <t t-foreach="par_annee.items()" t-as="annee">
+                    <details class="mb-2" t-att-open="'open' if annee_first else None">
+                        <summary class="fw-bold py-2">
+                            <t t-out="annee[0]"/> — <t t-out="len(annee[1])"/> facture(s),
+                            <t t-out="'%.2f' % sum(f.montant_tvac for f in annee[1])"/> € TVAC
+                        </summary>
+                        <t t-call="portal.portal_table">
+                            <thead>
+                                <tr class="active">
+                                    <th>Facture</th>
+                                    <th>Date</th>
+                                    <th class="text-end">Montant TVAC</th>
+                                    <th class="d-none d-md-table-cell">Paiement</th>
+                                    <th class="text-end">PDF</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="annee[1]" t-as="f">
+                                    <td t-out="f.numero"/>
+                                    <td><span t-field="f.date_facture"/></td>
+                                    <td class="text-end" t-out="'%.2f €' % f.montant_tvac"/>
+                                    <td class="d-none d-md-table-cell">
+                                        <t t-if="f.date_paiement">Payée le <span t-field="f.date_paiement"/></t>
+                                    </td>
+                                    <td class="text-end">
+                                        <a t-att-href="f.get_portal_pdf_url()" target="_blank" title="Voir la facture">
+                                            <i class="fa fa-file-pdf-o"/>
+                                        </a>
+                                        <a t-att-href="f.get_portal_pdf_url() + '?download=1'" class="ms-2" title="Télécharger">
+                                            <i class="fa fa-download"/>
+                                        </a>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </t>
+                    </details>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

@@ -1,0 +1,11 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_hist_contrat_user,historique contrat user,model_lolirine_historique_contrat,base.group_user,1,0,0,0
+access_hist_facture_user,historique facture user,model_lolirine_historique_facture,base.group_user,1,0,0,0
+access_hist_ligne_user,historique ligne user,model_lolirine_historique_facture_ligne,base.group_user,1,0,0,0
+access_hist_contrat_admin,historique contrat admin,model_lolirine_historique_contrat,base.group_system,1,1,1,1
+access_hist_facture_admin,historique facture admin,model_lolirine_historique_facture,base.group_system,1,1,1,1
+access_hist_ligne_admin,historique ligne admin,model_lolirine_historique_facture_ligne,base.group_system,1,1,1,1
+access_hist_contrat_portal,historique contrat portal,model_lolirine_historique_contrat,base.group_portal,1,0,0,0
+access_hist_facture_portal,historique facture portal,model_lolirine_historique_facture,base.group_portal,1,0,0,0
+access_hist_ligne_portal,historique ligne portal,model_lolirine_historique_facture_ligne,base.group_portal,1,0,0,0
+access_hist_import_admin,historique import admin,model_lolirine_historique_import,base.group_system,1,1,1,1
