@@ -143,3 +143,49 @@ body:has(.gm-whatsapp) .lai-teaser { bottom: 176px; }
 }
 @media print { .gm-whatsapp { display: none; } }
 body.editor_enable .gm-whatsapp { display: none !important; }
+
+/* ═══════════════════════════════════════════════════════
+   Site garde-meuble (site 1) : affichage sur téléphone
+   ═══════════════════════════════════════════════════════ */
+@media (max-width: 767.98px) {
+    /* Textes longs (adresses e-mail, mots composés) : retour à la ligne au lieu de déborder */
+    html[data-website-id="1"] #wrap p,
+    html[data-website-id="1"] #wrap li,
+    html[data-website-id="1"] #wrap td,
+    html[data-website-id="1"] #wrap a,
+    html[data-website-id="1"] #wrap h1,
+    html[data-website-id="1"] #wrap h2,
+    html[data-website-id="1"] #wrap h3 { overflow-wrap: anywhere; word-break: normal; }
+    html[data-website-id="1"] #wrap { overflow-x: hidden; }
+
+    /* Blocs en grille (images + texte) : pleine largeur, sans décalage */
+    html[data-website-id="1"] #wrap .o_grid_mode .o_grid_item {
+        margin-left: 0 !important; margin-right: 0 !important; max-width: 100%;
+    }
+    html[data-website-id="1"] #wrap .row > [class*="offset-"] { margin-left: 0 !important; }
+
+    /* Avis clients : une carte à la fois, qui s'aligne au défilement */
+    html[data-website-id="1"] .lr-carousel {
+        scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch;
+        padding-left: 4px; padding-right: 4px; gap: 12px;
+    }
+    html[data-website-id="1"] .lr-carousel > .lr-card {
+        flex: 0 0 88% !important; max-width: 88% !important; scroll-snap-align: center;
+    }
+
+    /* Carte « Nous localiser » : hauteur raisonnable, texte d'accès sous la carte */
+    html[data-website-id="1"] section.s_map { padding-top: 260px !important; padding-bottom: 0 !important; }
+    html[data-website-id="1"] section.s_map .description {
+        position: relative !important; inset: auto !important; margin-top: 0; padding: 12px 16px;
+        font-size: .95rem;
+    }
+
+    /* Grands titres et boutons moins envahissants */
+    html[data-website-id="1"] #wrap .display-1-fs,
+    html[data-website-id="1"] #wrap .display-2-fs,
+    html[data-website-id="1"] #wrap .display-3-fs { font-size: 2rem !important; line-height: 1.15; }
+    html[data-website-id="1"] #wrap .btn-lg { font-size: 1rem; padding: .6rem 1.1rem; }
+
+    /* Tableaux de tarifs : jamais plus larges que l'écran */
+    html[data-website-id="1"] #wrap table { width: 100% !important; table-layout: fixed; }
+}
