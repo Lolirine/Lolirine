@@ -1,7 +1,27 @@
 import logging
+
+from markupsafe import Markup, escape
+
 from odoo import models, api, _
 
 _logger = logging.getLogger(__name__)
+
+# E-mail direct au gérant pour chaque nouvelle demande garde-meuble.
+# Paramètres système (facultatifs) :
+#   lolirine_notify.email_garde_meuble         destinataire(s), séparés par des virgules
+#   lolirine_notify.email_garde_meuble_from    expéditeur affiché
+EMAIL_GM_DEFAUT = 'gardemeublelolirine@gmail.com'
+EXPEDITEUR_GM_DEFAUT = 'Lolirine Garde-meubles <gardemeublelolirine@gmail.com>'
+
+# Champs ajoutés par lolirine_contact_form (présents seulement si ce module est installé)
+CHAMPS_GARDE_MEUBLE = [
+    ('storage_type', "Taille souhaitée"),
+    ('storage_duration', "Durée estimée"),
+    ('desired_start_date', "Date d'entrée souhaitée"),
+    ('storage_content', "Biens à stocker"),
+    ('special_requests', "Demandes particulières"),
+    ('how_did_you_hear', "Nous a connus par"),
+]
 
 
 class CrmLead(models.Model):
@@ -23,6 +43,105 @@ class CrmLead(models.Model):
             return "📦 %s" % nom
         return ""
 
+    def _lolirine_est_garde_meuble(self):
+        """Piste de l'équipe garde-meuble (toute équipe qui n'est pas celle du Pool Store)."""
+        nom = (self.team_id.name or '').lower()
+        return bool(nom) and 'pool' not in nom
+
+    # ── e-mail direct au gérant (garde-meuble) ─────────────────────────────
+    def _lolirine_valeur_lisible(self, champ):
+        """Valeur d'un champ telle qu'un humain la lit (libellé de sélection, date au format belge)."""
+        field = self._fields[champ]
+        valeur = self[champ]
+        if not valeur:
+            return ''
+        if field.type == 'selection':
+            try:
+                return dict(field._description_selection(self.env)).get(valeur, valeur)
+            except Exception:  # noqa: BLE001
+                return valeur
+        if field.type == 'date':
+            return valeur.strftime('%d/%m/%Y')
+        if field.type == 'many2one':
+            return valeur.display_name
+        return str(valeur)
+
+    def _lolirine_html_email_garde_meuble(self, lien):
+        self.ensure_one()
+        lignes = []
+
+        def ligne(libelle, valeur):
+            if valeur in (None, False, ''):
+                return
+            lignes.append(Markup(
+                '<tr><td style="padding:6px 12px 6px 0;color:#555;vertical-align:top;white-space:nowrap;">'
+                '%s</td><td style="padding:6px 0;"><strong>%s</strong></td></tr>'
+            ) % (libelle, valeur))
+
+        nom = self.contact_name or self.partner_name or self.partner_id.name or _("Inconnu")
+        ligne(_("Nom"), nom)
+        if 'is_company_contact' in self._fields and self.is_company_contact:
+            ligne(_("Société"), self.partner_name or self['company_name_contact'] or '')
+            if 'vat_number' in self._fields:
+                ligne(_("N° de TVA"), self.vat_number)
+        if self.email_from:
+            ligne(_("E-mail"), Markup('<a href="mailto:%s">%s</a>') % (self.email_from, self.email_from))
+        if self.phone:
+            tel = ''.join(c for c in self.phone if c.isdigit() or c == '+')
+            ligne(_("Téléphone"), Markup('<a href="tel:%s">%s</a>') % (tel, self.phone))
+        if 'contact_street' in self._fields:
+            adresse = ' '.join(x for x in (self.contact_street or '', self['contact_street_number'] or '') if x).strip()
+            ville = ' '.join(x for x in (self['contact_zip'] or '', self['contact_city'] or '') if x).strip()
+            ligne(_("Adresse"), ', '.join(x for x in (adresse, ville) if x))
+        for champ, libelle in CHAMPS_GARDE_MEUBLE:
+            if champ in self._fields:
+                ligne(libelle, self._lolirine_valeur_lisible(champ))
+        ligne(_("Équipe"), self.team_id.name)
+        ligne(_("Vendeur"), self.user_id.name)
+
+        message = Markup('')
+        if self.description and not self.description.striptags().strip() == '':
+            message = Markup(
+                '<p style="margin:16px 0 4px;color:#555;">Message du client :</p>'
+                '<div style="padding:10px 12px;background:#f6f6f6;border-radius:6px;">%s</div>'
+            ) % self.description
+
+        return Markup(
+            '<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#222;max-width:640px;">'
+            '<h2 style="color:#C91E18;margin:0 0 12px;">📦 Nouvelle demande garde-meuble</h2>'
+            '<p style="margin:0 0 12px;">%s</p>'
+            '<table style="border-collapse:collapse;">%s</table>'
+            '%s'
+            '<p style="margin:20px 0;">'
+            '<a href="%s" style="background:#C91E18;color:#fff;padding:10px 18px;border-radius:6px;'
+            'text-decoration:none;font-weight:bold;">Ouvrir la demande dans Odoo</a></p>'
+            '<p style="color:#888;font-size:12px;">Répondre à cet e-mail écrit directement au client.</p>'
+            '</div>'
+        ) % (escape(self.name or ''), Markup('').join(lignes), message, lien)
+
+    def _lolirine_email_garde_meuble(self):
+        """Envoie un e-mail direct au gérant (Gmail) pour une nouvelle demande garde-meuble."""
+        self.ensure_one()
+        ICP = self.env['ir.config_parameter'].sudo()
+        destinataires = ICP.get_param('lolirine_notify.email_garde_meuble') or EMAIL_GM_DEFAUT
+        expediteur = ICP.get_param('lolirine_notify.email_garde_meuble_from') or EXPEDITEUR_GM_DEFAUT
+        base = (ICP.get_param('web.base.url') or '').rstrip('/')
+        lien = '%s/odoo/crm/%s' % (base, self.id)
+        nom = self.contact_name or self.partner_name or self.partner_id.name or _("Inconnu")
+        vals = {
+            'subject': '📦 Nouvelle demande garde-meuble — %s' % nom,
+            'body_html': self._lolirine_html_email_garde_meuble(lien),
+            'email_to': destinataires,
+            'email_from': expediteur,
+            'auto_delete': False,
+            'model': 'crm.lead',
+            'res_id': self.id,
+        }
+        if self.email_from:
+            vals['reply_to'] = self.email_from
+        mail = self.env['mail.mail'].sudo().create(vals)
+        mail.send()
+
     @api.model_create_multi
     def create(self, vals_list):
         """Notifie pour les leads/contacts créés depuis le site web."""
@@ -41,13 +160,24 @@ class CrmLead(models.Model):
             if not is_from_website and not self.env.context.get('lolirine_notify_lead'):
                 continue
 
+            garde_meuble = lead._lolirine_est_garde_meuble()
+
+            # Garde-meuble : e-mail direct au gérant (indépendant de l'utilisateur connecté)
+            if garde_meuble:
+                try:
+                    lead._lolirine_email_garde_meuble()
+                except Exception as e:  # noqa: BLE001
+                    _logger.error("E-mail garde-meuble non envoyé pour la piste %s : %s", lead.id, e)
+
             try:
                 partner = lead.partner_id
                 name = partner.name if partner else (lead.contact_name or lead.partner_name or _("Inconnu"))
                 email = lead.email_from or (partner.email if partner else '')
 
                 prefixe = lead._lolirine_prefixe_activite()
-                self._lolirine_notify(
+                # Garde-meuble : l'e-mail direct remplace l'avis « activité attribuée » d'Odoo (pas de doublon)
+                notifier = self.with_context(mail_activity_quick_update=True) if garde_meuble else self
+                notifier._lolirine_notify(
                     event_type='contact',
                     title=("%s — " % prefixe if prefixe else "") + _("Nouvelle demande"),
                     message=_(
