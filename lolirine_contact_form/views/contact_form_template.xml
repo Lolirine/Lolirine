@@ -41,14 +41,21 @@
                                                     <i class="fa fa-question-circle me-2"/>Votre demande
                                                 </h5>
                                                 <div class="row g-2">
-                                                    <div class="col-md-6">
+                                                    <div class="col-md-4">
                                                         <input type="radio" class="btn-check" name="request_type" id="rt_info" value="info" t-att-checked="request_type != 'reservation'"/>
                                                         <label class="btn btn-outline-danger w-100 py-3 text-start" for="rt_info">
                                                             <i class="fa fa-info-circle me-2"/><strong>Demande d'informations</strong><br/>
                                                             <small>Une question sur nos box, nos prix ou nos conditions</small>
                                                         </label>
                                                     </div>
-                                                    <div class="col-md-6">
+                                                    <div class="col-md-4">
+                                                        <input type="radio" class="btn-check" name="request_type" id="rt_devis" value="devis" t-att-checked="request_type == 'devis'"/>
+                                                        <label class="btn btn-outline-danger w-100 py-3 text-start" for="rt_devis">
+                                                            <i class="fa fa-file-text-o me-2"/><strong>Demander un devis</strong><br/>
+                                                            <small>Je choisis un ou plusieurs box et je reçois un devis à signer en ligne</small>
+                                                        </label>
+                                                    </div>
+                                                    <div class="col-md-4">
                                                         <input type="radio" class="btn-check" name="request_type" id="rt_reservation" value="reservation" t-att-checked="request_type == 'reservation'"/>
                                                         <label class="btn btn-outline-danger w-100 py-3 text-start" for="rt_reservation">
                                                             <i class="fa fa-check-square-o me-2"/><strong>Réserver un box</strong><br/>
@@ -187,6 +194,32 @@
                                                 </div>
                                             </div>
                                             
+                                            <!-- ===== SECTION: Box pour le devis ===== -->
+                                            <div id="section_devis" class="form-section mb-4 p-3 bg-white rounded border-start border-4" style="border-color: #C91E18 !important;">
+                                                <h5 class="mb-2" style="color: #C91E18;">
+                                                    <i class="fa fa-cubes me-2"/>Box souhaité(s) <span class="text-danger">*</span>
+                                                </h5>
+                                                <p class="small text-muted mb-2">Vous pouvez choisir n'importe quel box, même occupé : nous vous indiquerons quand il se libère. Prix mensuels TVA comprise.</p>
+                                                <input type="text" class="form-control form-control-sm mb-2" id="filtre_box" placeholder="Rechercher un box (ex. 2G49, 12,5)…"/>
+                                                <div id="liste_box_devis" class="border rounded p-2" style="max-height: 280px; overflow-y: auto;">
+                                                    <t t-foreach="['Rez-de-chaussée', '1er étage']" t-as="etage">
+                                                        <div class="fw-bold small text-uppercase text-muted mt-2 mb-1" t-esc="etage"/>
+                                                        <t t-foreach="[b for b in (boxes_devis or []) if b['etage'] == etage]" t-as="b">
+                                                            <div class="form-check js-box-devis">
+                                                                <input class="form-check-input" type="checkbox" name="quote_boxes"
+                                                                       t-att-value="b['id']" t-att-id="'qb_%s' % b['id']"
+                                                                       t-att-checked="box_choisi and b['code'] == box_choisi"/>
+                                                                <label class="form-check-label" t-att-for="'qb_%s' % b['id']">
+                                                                    <strong t-esc="b['code']"/> — <t t-esc="b['volume']"/> m³ —
+                                                                    <t t-esc="'%.0f' % b['prix']"/> €/mois
+                                                                    <span t-attf-class="badge ms-1 #{'bg-success' if b['libre'] else 'bg-secondary'}" t-esc="b['statut']"/>
+                                                                </label>
+                                                            </div>
+                                                        </t>
+                                                    </t>
+                                                </div>
+                                            </div>
+
                                             <!-- ===== SECTION: Pièce d'identité (réservation) ===== -->
                                             <div id="section_identite" class="form-section mb-4 p-3 bg-white rounded border-start border-4" style="border-color: #C91E18 !important;">
                                                 <h5 class="mb-2" style="color: #C91E18;">
@@ -417,15 +450,19 @@
                     function appliquerTypeDemande() {
                         var resa = document.getElementById('rt_reservation');
                         var estResa = !!(resa &amp;&amp; resa.checked);
+                        var devisRadio = document.getElementById('rt_devis');
+                        var estDevis = !!(devisRadio &amp;&amp; devisRadio.checked);
+                        var secDevis = document.getElementById('section_devis');
+                        if (secDevis) secDevis.style.display = estDevis ? '' : 'none';
                         var secAdresse = document.getElementById('section_adresse');
                         var secIdentite = document.getElementById('section_identite');
-                        if (secAdresse) secAdresse.style.display = estResa ? '' : 'none';
+                        if (secAdresse) secAdresse.style.display = (estResa || estDevis) ? '' : 'none';
                         if (secIdentite) secIdentite.style.display = estResa ? '' : 'none';
                         var blocCgv = document.getElementById('bloc_cgv');
                         if (blocCgv) blocCgv.style.display = estResa ? '' : 'none';
                         adresseRequis.forEach(function(id) {
                             var f = document.getElementById(id);
-                            if (f) f.required = estResa;
+                            if (f) f.required = estResa || estDevis;
                         });
                         document.querySelectorAll('.js-resa-requis').forEach(function(f) { f.required = estResa; });
                     }
@@ -433,6 +470,29 @@
                         r.addEventListener('change', appliquerTypeDemande);
                     });
                     appliquerTypeDemande();
+
+                    // ===== Devis : filtre de la liste et au moins un box coché =====
+                    var filtreBox = document.getElementById('filtre_box');
+                    if (filtreBox) {
+                        filtreBox.addEventListener('input', function() {
+                            var q = this.value.toLowerCase().replace(/\s/g, '');
+                            document.querySelectorAll('.js-box-devis').forEach(function(el) {
+                                el.style.display = el.textContent.toLowerCase().replace(/\s/g, '').indexOf(q) &gt;= 0 ? '' : 'none';
+                            });
+                        });
+                    }
+                    var formDevis = document.getElementById('lolirine_contact_form');
+                    if (formDevis) {
+                        formDevis.addEventListener('submit', function(ev) {
+                            var rd = document.getElementById('rt_devis');
+                            if (rd &amp;&amp; rd.checked &amp;&amp; !document.querySelector('input[name="quote_boxes"]:checked')) {
+                                ev.preventDefault();
+                                alert('Choisissez au moins un box pour votre devis.');
+                                var sec = document.getElementById('section_devis');
+                                if (sec) sec.scrollIntoView({behavior: 'smooth'});
+                            }
+                        });
+                    }
 
                     // ===== Taille des fichiers (10 Mo max) =====
                     document.querySelectorAll('input[type="file"][name^="id_card_"]').forEach(function(f) {

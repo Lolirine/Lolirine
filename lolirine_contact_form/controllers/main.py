@@ -49,16 +49,41 @@ class LolirineContactForm(http.Controller):
 
         box = self._code_box(kwargs.get('box'))
         type_demande = kwargs.get('type')
-        if type_demande not in ('info', 'reservation'):
+        if type_demande not in ('info', 'reservation', 'devis'):
             type_demande = 'reservation' if box else 'info'
         return request.render('lolirine_contact_form.contact_form_page', {
             'countries': countries,
             'default_country': belgium,
             # Box choisi sur le plan (/storage/plan → « Réserver ce box »)
             'box_choisi': box,
-            # Demande d'informations / réservation (avec pièce d'identité)
+            # Demande d'informations / réservation (avec pièce d'identité) / devis
             'request_type': type_demande,
+            'boxes_devis': self._boxes_pour_devis(),
         })
+
+    STATUTS_BOX = {'disponible': 'Libre', 'bientot_dispo': 'Bientôt libre', 'occupe': 'Occupé',
+                   'reserve': 'Réservé', 'maintenance': 'En entretien', 'nettoyage': 'En nettoyage'}
+
+    def _boxes_pour_devis(self):
+        """Tous les box (libres ou occupés), pour la demande de devis."""
+        if 'storage.box' not in request.env:
+            return []
+        boxes = request.env['storage.box'].sudo().search(
+            [('product_tmpl_id', '!=', False), ('status', 'not in', ('inspection', 'technique'))], order='name')
+        resultat = []
+        for b in boxes:
+            volume = b.product_tmpl_id.name or ''
+            trouve = re.search(r'([\d,]+)\s*m³', volume)
+            resultat.append({
+                'id': b.product_tmpl_id.id,
+                'code': b.name,
+                'etage': 'Rez-de-chaussée' if b.name.startswith('1') else '1er étage',
+                'volume': trouve.group(1) if trouve else '',
+                'prix': b.price_monthly,
+                'statut': self.STATUTS_BOX.get(b.status, b.status or ''),
+                'libre': b.status in ('disponible', 'bientot_dispo'),
+            })
+        return resultat
 
     @http.route('/devenir-client', type='http', auth='public', website=True, sitemap=False)
     def devenir_client(self, **kwargs):
@@ -106,12 +131,13 @@ class LolirineContactForm(http.Controller):
                 demandes = f"Box choisi sur le plan : {box}" + (f"\n{demandes}" if demandes else '')
 
             est_resa = post.get('request_type') == 'reservation'
-            intitule = "Réservation web" if est_resa else "Demande d'info web"
+            est_devis = post.get('request_type') == 'devis'
+            intitule = "Réservation web" if est_resa else "Demande de devis web" if est_devis else "Demande d'info web"
 
             # Récupérer les données du formulaire
             lead_vals = {
                 'name': f"{intitule} - {name or 'Sans nom'}" + (f" - box {box}" if box else ''),
-                'request_type': 'reservation' if est_resa else 'info',
+                'request_type': 'reservation' if est_resa else 'devis' if est_devis else 'info',
                 'contact_name': contact_name,
                 'partner_name': name if is_company else '',
                 'email_from': post.get('email', ''),
@@ -144,6 +170,19 @@ class LolirineContactForm(http.Controller):
                 'type': 'lead',
             }
             
+            # Devis : box choisis (libres ou occupés)
+            if est_devis:
+                ids_box = [int(x) for x in request.httprequest.form.getlist('quote_boxes') if str(x).isdigit()]
+                box_ok = request.env['product.template'].sudo().browse(ids_box).exists()
+                if 'is_storage_box' in box_ok._fields:
+                    box_ok = box_ok.filtered('is_storage_box')
+                if box_ok:
+                    lead_vals['quote_box_ids'] = [(6, 0, box_ok.ids)]
+                    codes = [re.search(r'Box\s+(\w+)', t.name or '') for t in box_ok]
+                    codes = [c.group(1) for c in codes if c]
+                    if codes and not box:
+                        lead_vals['name'] += ' - box ' + ', '.join(codes)
+
             # Réservation : identité et carte d'identité recto / verso
             if est_resa:
                 if post.get('contact_title') in ('madame', 'monsieur'):
@@ -194,7 +233,7 @@ class LolirineContactForm(http.Controller):
             # Étiquettes : particulier / entreprise, durée du stockage
             Tag = request.env['crm.tag'].sudo()
             noms_tags = ['GM · Entreprise' if is_company else 'GM · Particulier',
-                         'GM · Réservation' if est_resa else "GM · Demande d'info"]
+                         'GM · Réservation' if est_resa else 'GM · Devis' if est_devis else "GM · Demande d'info"]
             for nom_tag in noms_tags[1:]:
                 if not Tag.search([('name', '=', nom_tag)], limit=1):
                     Tag.create({'name': nom_tag})
@@ -218,6 +257,15 @@ class LolirineContactForm(http.Controller):
                 medium = request.env.ref('utm.utm_medium_website', raise_if_not_found=False)
                 lead.write({'source_id': source.id, 'medium_id': lead.medium_id.id or (medium.id if medium else False)})
             
+            # Demande de devis : client + devis « Devis box » en brouillon lié à l'opportunité
+            if est_devis and lead.quote_box_ids:
+                try:
+                    with request.env.cr.savepoint():
+                        lead._lolirine_creer_devis()
+                except Exception as e:  # noqa: BLE001
+                    _logger.error("Devis garde-meuble non créé pour la piste %s : %s", lead.id, e)
+                    lead.message_post(body=_("Le devis automatique n'a pas pu être créé : %s") % e)
+
             _logger.info(f"Lead créé: {lead.id} - {lead.name}")
             
             # Rediriger vers la page de confirmation

@@ -26,6 +26,7 @@
                     <group>
                         <group string="Demande">
                             <field name="request_type"/>
+                            <field name="quote_box_ids" widget="many2many_tags" invisible="request_type != 'devis'"/>
                             <field name="contact_title"/>
                             <field name="birth_date"/>
                             <field name="birth_place"/>

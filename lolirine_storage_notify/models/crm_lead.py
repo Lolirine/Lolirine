@@ -16,6 +16,7 @@ EXPEDITEUR_GM_DEFAUT = 'Lolirine Garde-meubles <gardemeublelolirine@gmail.com>'
 # Champs ajoutés par lolirine_contact_form (présents seulement si ce module est installé)
 CHAMPS_GARDE_MEUBLE = [
     ('request_type', "Type de demande"),
+    ('quote_box_ids', "Box demandés en devis"),
     ('birth_date', "Date de naissance"),
     ('birth_place', "Lieu de naissance"),
     ('storage_type', "Taille souhaitée"),
@@ -67,7 +68,50 @@ class CrmLead(models.Model):
             return valeur.strftime('%d/%m/%Y')
         if field.type == 'many2one':
             return valeur.display_name
+        if field.type == 'many2many':
+            return ', '.join(valeur.mapped('display_name'))
         return str(valeur)
+
+    # ── message Telegram (même bot que les alertes du Pool Store) ─────────
+    def _lolirine_telegram_garde_meuble(self):
+        """Résumé de la demande sur Telegram. Réglages : lolirine_notify.telegram_token /
+        lolirine_notify.telegram_chat_id, sinon ceux des alertes de commande du Pool Store."""
+        self.ensure_one()
+        import requests  # noqa: PLC0415
+        ICP = self.env['ir.config_parameter'].sudo()
+
+        def param(cle):
+            return ((ICP.get_param('lolirine_notify.' + cle) or ICP.get_param('lolirine_pool_alerte_commande.' + cle)
+                     or '').strip())
+
+        token, chat = param('telegram_token'), param('telegram_chat_id')
+        if not (token and chat):
+            return False
+        base = (self.env['website'].sudo().browse(1).get_base_url() or ICP.get_param('web.base.url') or '').rstrip('/')
+        type_demande = self._lolirine_valeur_lisible('request_type') if 'request_type' in self._fields else ''
+        lignes = ['📦 Garde-meuble — %s' % (type_demande or 'nouvelle demande'),
+                  self.contact_name or self.partner_name or self.name]
+        for valeur in (self.phone, self.email_from):
+            if valeur:
+                lignes.append(valeur)
+        if 'quote_box_ids' in self._fields and self.quote_box_ids:
+            lignes.append('Box : ' + ', '.join(self.quote_box_ids.mapped('name')))
+        for champ, libelle in (('storage_type', 'Taille'), ('desired_start_date', 'Entrée souhaitée')):
+            valeur = self._lolirine_valeur_lisible(champ) if champ in self._fields else ''
+            if valeur and valeur not in ('Je ne sais pas encore', 'unknown'):
+                lignes.append('%s : %s' % (libelle, valeur))
+        if self.description:
+            lignes.append('Message : ' + (Markup(self.description).striptags() or '')[:300])
+        lignes.append('%s/odoo/action-crm.crm_lead_all_leads/%s' % (base, self.id))
+        try:
+            rep = requests.post('https://api.telegram.org/bot%s/sendMessage' % token, timeout=15,
+                                json={'chat_id': chat, 'text': '\n'.join(lignes), 'disable_web_page_preview': True})
+            if rep.status_code != 200:
+                _logger.warning("Telegram garde-meuble : %s %s", rep.status_code, rep.text[:200])
+            return rep.status_code == 200
+        except Exception as e:  # noqa: BLE001
+            _logger.warning("Telegram garde-meuble non envoyé : %s", e)
+            return False
 
     def _lolirine_html_email_garde_meuble(self, lien):
         self.ensure_one()
@@ -171,7 +215,14 @@ class CrmLead(models.Model):
         bloc_recap = (Markup('<p style="margin:16px 0 4px;">Récapitulatif de votre demande :</p><ul>%s</ul>')
                       % Markup('').join(recap)) if recap else Markup('')
 
-        if resa:
+        devis = 'request_type' in self._fields and self['request_type'] == 'devis'
+        if devis:
+            intro = ("Merci pour votre demande de devis chez Lolirine Garde-meubles. "
+                     "Nous préparons votre devis personnalisé et vous l'envoyons très rapidement "
+                     "(en général le jour même, sinon le jour ouvrable suivant). Vous pourrez l'accepter "
+                     "et le signer en ligne. Si le box choisi est occupé, nous vous indiquerons quand il se libère "
+                     "ou vous proposerons un box équivalent.")
+        elif resa:
             intro = ("Merci pour votre demande de réservation chez Lolirine Garde-meubles. "
                      "Nous revenons vers vous très rapidement (en général le jour même, sinon le jour ouvrable suivant) "
                      "pour confirmer la disponibilité du box et préparer votre contrat.")
@@ -203,7 +254,7 @@ class CrmLead(models.Model):
 
         mail = self.env['mail.mail'].sudo().create({
             'subject': 'Lolirine Garde-meubles — votre %s est bien reçue' % (
-                'demande de réservation' if resa else "demande d'informations"),
+                'demande de devis' if devis else 'demande de réservation' if resa else "demande d'informations"),
             'body_html': corps,
             'email_to': self.email_from,
             'email_from': expediteur,
@@ -240,6 +291,7 @@ class CrmLead(models.Model):
                     lead._lolirine_email_garde_meuble()
                 except Exception as e:  # noqa: BLE001
                     _logger.error("E-mail garde-meuble non envoyé pour la piste %s : %s", lead.id, e)
+                lead._lolirine_telegram_garde_meuble()
                 if self.env.context.get('lolirine_accuse_reception'):
                     try:
                         lead._lolirine_accuse_reception_garde_meuble()

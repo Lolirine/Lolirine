@@ -42,7 +42,12 @@ class CrmLead(models.Model):
     request_type = fields.Selection([
         ('info', "Demande d'informations"),
         ('reservation', "Réservation d'un box"),
+        ('devis', "Demande de devis"),
     ], string="Type de demande")
+    quote_box_ids = fields.Many2many(
+        'product.template', 'crm_lead_quote_box_rel', 'lead_id', 'product_tmpl_id',
+        string="Box demandés en devis",
+        help="Box choisis par le client sur le site (libres ou occupés).")
     contact_title = fields.Selection([
         ('madame', 'Madame'),
         ('monsieur', 'Monsieur'),
@@ -160,14 +165,9 @@ class CrmLead(models.Model):
                 lead._lolirine_copier_identite(lead.partner_id)
         return res
 
-    def action_create_partner_and_subscription(self):
-        """Créer un contact et un abonnement à partir du lead"""
+    def _lolirine_creer_partenaire(self):
+        """Crée la fiche client à partir des informations de la piste."""
         self.ensure_one()
-        
-        # Vérifier les informations requises
-        if not self.contact_name and not self.partner_name:
-            raise UserError(_("Le nom du contact est requis pour créer un client."))
-        
         # Créer ou récupérer le partenaire
         partner_vals = {
             'name': self.partner_name or self.contact_name,
@@ -205,8 +205,50 @@ class CrmLead(models.Model):
             else:
                 partner_vals.update(id_vals)
 
-        partner = self.env['res.partner'].create(partner_vals)
+        return self.env['res.partner'].create(partner_vals)
         
+
+    def _lolirine_creer_devis(self):
+        """Demande de devis du site : client (existant ou nouveau) + devis « Devis box » en brouillon,
+        rattaché à l'opportunité, avec les box choisis (même occupés)."""
+        self.ensure_one()
+        if not self.quote_box_ids or 'storage.quote.wizard' not in self.env:
+            return self.env['sale.order']
+        partner = self.partner_id
+        if not partner and self.email_from:
+            partner = self.env['res.partner'].search(
+                [('email', '=ilike', self.email_from.strip())], order='id desc', limit=1)
+        if not partner:
+            partner = self._lolirine_creer_partenaire()
+        self.partner_id = partner
+        if self.type == 'lead':
+            self.convert_opportunity(partner)
+        assistant = self.env['storage.quote.wizard'].create({
+            'partner_id': partner.commercial_partner_id.id,
+            'box_product_ids': [(6, 0, self.quote_box_ids.ids)],
+        })
+        devis = assistant._create_quote()
+        vals = {'origin': self.name}
+        if 'opportunity_id' in devis._fields:
+            vals['opportunity_id'] = self.id
+        if self.team_id and 'team_id' in devis._fields:
+            vals['team_id'] = self.team_id.id
+        if self.user_id:
+            vals['user_id'] = self.user_id.id
+        devis.write(vals)
+        self.message_post(body=_("Devis %s créé en brouillon depuis la demande du site (à vérifier puis envoyer).") % devis.name)
+        return devis
+
+    def action_create_partner_and_subscription(self):
+        """Créer un contact et un abonnement à partir du lead"""
+        self.ensure_one()
+        
+        # Vérifier les informations requises
+        if not self.contact_name and not self.partner_name:
+            raise UserError(_("Le nom du contact est requis pour créer un client."))
+        
+        partner = self._lolirine_creer_partenaire()
+
         # Lier le lead au partenaire
         self.write({
             'partner_id': partner.id,
