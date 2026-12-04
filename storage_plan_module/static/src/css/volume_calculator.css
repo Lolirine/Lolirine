@@ -659,3 +659,9 @@
         height: 700px;
     }
 }
+
+/* MOBILE : les onglets défilent dans leur bande, la page ne déborde plus */
+@media (max-width: 1200px) {
+    .calculator-layout, .calculator-main, .calculator-sidebar, .furniture-category-panel, .furniture-grid { min-width: 0; max-width: 100%; }
+    .calculator-main { width: 100%; }
+}

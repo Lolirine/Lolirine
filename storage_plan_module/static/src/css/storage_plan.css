@@ -688,3 +688,14 @@ body.editor_enable .modal-buttons-config-section {
     margin: 0 auto;
     cursor: pointer;
 }
+
+/* ============================================
+   MOBILE : le plan défile dans son cadre, la page ne déborde plus
+   ============================================ */
+@media (max-width: 1200px) {
+    .main-layout, .plans-section, .floors-row, .floor-container { min-width: 0; max-width: 100%; }
+    .plans-section { width: 100%; }
+}
+@media (max-width: 480px) {
+    .example-box-card, .legend-card { min-width: 0; max-width: 100%; flex-basis: 100%; }
+}
