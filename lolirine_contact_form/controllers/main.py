@@ -30,7 +30,7 @@ class LolirineContactForm(http.Controller):
     @staticmethod
     def _vers_contact_pool():
         # garde la langue du visiteur (/nl/pool/contact, /en/pool/contact)
-        return request.redirect(request.env['ir.http']._url_for('/pool/contact'), code=301)
+        return request.redirect(request.env['ir.http']._url_for('/pool/contact'), code=302)
 
     @http.route(['/contactus', '/contact'], type='http', auth='public', website=True)
     def redirect_old_contact(self, **kwargs):
