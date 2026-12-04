@@ -1,6 +1,6 @@
 {
     'name': 'Lolirine Storage Chat Assistant',
-    'version': '19.0.2.0.1',
+    'version': '19.0.2.0.2',
     'category': 'Website',
     'summary': 'Assistant IA pour Lolirine Garde-Meuble',
     'description': 'Chat IA integre au site garde-meuble avec Claude AI.',
