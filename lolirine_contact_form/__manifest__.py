@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Lolirine - Formulaire Contact Optimisé',
-    'version': '19.0.1.2.4',
+    'version': '19.0.1.3.0',
     'category': 'Website',
     'summary': 'Formulaire de contact optimisé pour la création d\'abonnements garde-meubles',
     'description': '''
@@ -32,6 +32,7 @@
     'assets': {
         'web.assets_frontend': [
             'lolirine_contact_form/static/src/css/contact_form.css',
+            'lolirine_contact_form/static/src/css/garde_meuble_glass.css',
         ],
     },
     'installable': True,

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Plan Interactif Garde-Meubles',
-    'version': '19.0.1.2.1',
+    'version': '19.0.1.2.2',
     'category': 'Services',
     'summary': 'Gestion interactive des boxes de stockage',
     'description': """

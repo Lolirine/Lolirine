@@ -699,3 +699,42 @@ body.editor_enable .modal-buttons-config-section {
 @media (max-width: 480px) {
     .example-box-card, .legend-card { min-width: 0; max-width: 100%; flex-basis: 100%; }
 }
+
+/* ============================================
+   INVITE À CLIQUER SUR UN BOX : bien visible
+   ============================================ */
+.plan-hint {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    max-width: 640px; margin: 4px auto 18px; padding: 12px 18px;
+    font-size: 17px; font-weight: 700; color: #fff;
+    background: rgba(201, 30, 24, 0.82);
+    -webkit-backdrop-filter: blur(12px) saturate(150%); backdrop-filter: blur(12px) saturate(150%);
+    border: 1px solid rgba(255, 255, 255, 0.45); border-radius: 999px;
+    box-shadow: 0 8px 24px rgba(201, 30, 24, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+    animation: lr-hint-pulse 2.4s ease-in-out infinite;
+}
+.plan-hint::before { content: "👆"; font-size: 22px; animation: lr-hint-tap 1.2s ease-in-out infinite; }
+@keyframes lr-hint-pulse {
+    0%, 100% { box-shadow: 0 8px 24px rgba(201, 30, 24, 0.35), 0 0 0 0 rgba(201, 30, 24, 0.45); }
+    50% { box-shadow: 0 8px 24px rgba(201, 30, 24, 0.35), 0 0 0 10px rgba(201, 30, 24, 0); }
+}
+@keyframes lr-hint-tap { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+
+/* Box libres / bientôt libres : ils « respirent » pour attirer le clic */
+.plan-svg .plan-box[data-status="libre"] .plan-box-rect,
+.plan-svg .plan-box[data-status="bientot_libre"] .plan-box-rect {
+    stroke-width: 2; animation: lr-box-libre 1.6s ease-in-out infinite;
+}
+@keyframes lr-box-libre { 0%, 100% { fill-opacity: 0.4; } 50% { fill-opacity: 0.85; } }
+.plan-svg .plan-box:hover .plan-box-rect { fill-opacity: 0.9 !important; stroke-width: 2.4; }
+
+/* Lignes du tableau des disponibilités : cliquables, et lisibles en mobile */
+.plan-dispo-table tbody tr.plan-box { cursor: pointer; transition: background-color .15s ease; }
+.plan-dispo-table tbody tr.plan-box:hover { background: rgba(201, 30, 24, 0.07); }
+.plan-dispo-table th { padding: 8px 12px; }
+
+@media (prefers-reduced-motion: reduce) {
+    .plan-hint, .plan-hint::before,
+    .plan-svg .plan-box[data-status="libre"] .plan-box-rect,
+    .plan-svg .plan-box[data-status="bientot_libre"] .plan-box-rect { animation: none; }
+}
