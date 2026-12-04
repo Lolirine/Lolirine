@@ -130,11 +130,11 @@ class StorageWaitlist(models.Model):
     def _expediteur(self):
         ICP = self.env['ir.config_parameter'].sudo()
         return (ICP.get_param('lolirine_notify.email_garde_meuble_from')
-                or self.env.company.email_formatted or ICP.get_param('mail.default.from'))
+                or 'Lolirine Garde-meubles <gardemeublelolirine@gmail.com>')
 
     def _repondre_a(self):
         ICP = self.env['ir.config_parameter'].sudo()
-        return ICP.get_param('lolirine_notify.email_garde_meuble') or self.env.company.email
+        return ICP.get_param('lolirine_notify.email_garde_meuble') or 'gardemeublelolirine@gmail.com'
 
     def _prevenir(self, box):
         """E-mail au client : un box qui lui convient se libère."""
