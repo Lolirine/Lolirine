@@ -140,8 +140,28 @@ class LolirineContactForm(http.Controller):
             salesperson = request.website.crm_default_user_id or (sales_team.user_id if sales_team else False)
             lead_vals['user_id'] = salesperson.id if salesperson else False
 
-            # Créer le lead
-            lead = Lead.with_context(lolirine_notify_lead=True).create(lead_vals)
+            # Étiquettes : particulier / entreprise, durée du stockage
+            Tag = request.env['crm.tag'].sudo()
+            noms_tags = ['GM · Entreprise' if is_company else 'GM · Particulier']
+            duree = post.get('storage_duration')
+            if duree == 'long':
+                noms_tags.append('GM · Longue durée')
+            elif duree == 'short':
+                noms_tags.append('GM · Stockage temporaire')
+            tags = Tag.search([('name', 'in', noms_tags)])
+            if tags:
+                lead_vals['tag_ids'] = [(6, 0, tags.ids)]
+
+            # Créer le lead (+ accusé de réception envoyé au client)
+            lead = Lead.with_context(lolirine_notify_lead=True, lolirine_accuse_reception=True).create(lead_vals)
+
+            # Origine : si aucune campagne (Google Ads, etc.) n'a été reconnue, « Site garde-meuble »
+            if not lead.source_id:
+                Source = request.env['utm.source'].sudo()
+                source = Source.search([('name', '=', 'Site garde-meuble')], limit=1) or \
+                    Source.create({'name': 'Site garde-meuble'})
+                medium = request.env.ref('utm.utm_medium_website', raise_if_not_found=False)
+                lead.write({'source_id': source.id, 'medium_id': lead.medium_id.id or (medium.id if medium else False)})
             
             _logger.info(f"Lead créé: {lead.id} - {lead.name}")
             

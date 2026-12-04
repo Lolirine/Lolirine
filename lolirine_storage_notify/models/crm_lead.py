@@ -142,6 +142,63 @@ class CrmLead(models.Model):
         mail = self.env['mail.mail'].sudo().create(vals)
         mail.send()
 
+    # ── accusé de réception au client (formulaire du site garde-meuble) ─────
+    def _lolirine_accuse_reception_garde_meuble(self):
+        """E-mail au client : sa demande est bien reçue, récapitulatif et prochaines étapes."""
+        self.ensure_one()
+        if not self.email_from:
+            return
+        ICP = self.env['ir.config_parameter'].sudo()
+        expediteur = ICP.get_param('lolirine_notify.email_garde_meuble_from') or EXPEDITEUR_GM_DEFAUT
+        repondre_a = ICP.get_param('lolirine_notify.email_garde_meuble') or EMAIL_GM_DEFAUT
+        base = (self.env['website'].sudo().browse(1).get_base_url() or ICP.get_param('web.base.url') or '').rstrip('/')
+        nom = self.contact_name or self.partner_name or _("Madame, Monsieur")
+
+        recap = []
+        for champ, libelle in CHAMPS_GARDE_MEUBLE:
+            if champ in self._fields and champ != 'how_did_you_hear':
+                valeur = self._lolirine_valeur_lisible(champ)
+                if valeur and valeur not in ('Je ne sais pas encore', 'unknown'):
+                    recap.append(Markup('<li>%s : <strong>%s</strong></li>') % (libelle, valeur))
+        bloc_recap = (Markup('<p style="margin:16px 0 4px;">Récapitulatif de votre demande :</p><ul>%s</ul>')
+                      % Markup('').join(recap)) if recap else Markup('')
+
+        corps = Markup(
+            '<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#222;max-width:640px;">'
+            '<h2 style="color:#C91E18;margin:0 0 12px;">Votre demande est bien reçue</h2>'
+            '<p>Bonjour %s,</p>'
+            '<p>Merci pour votre demande de réservation chez Lolirine Garde-meubles. '
+            'Nous revenons vers vous très rapidement (en général le jour même, sinon le jour ouvrable suivant) '
+            'pour confirmer la disponibilité du box et convenir de la suite.</p>'
+            '%s'
+            '<p style="margin:16px 0 4px;">Bon à savoir :</p>'
+            '<ul>'
+            '<li>Loyer mensuel TVA comprise, 15 € de frais de dossier uniques, caution de 2 mois de loyer.</li>'
+            '<li>Accès à votre box 24h/24 et 7j/7 avec votre badge personnel.</li>'
+            '<li>Préavis de départ : 15 jours avant la fin de la période en cours.</li>'
+            '<li>Pensez à vérifier que votre assurance habitation couvre les biens entreposés.</li>'
+            '</ul>'
+            '<p><a href="%s/storage/plan" style="color:#C91E18;">Voir les box disponibles</a> · '
+            '<a href="%s/appointment/2" style="color:#C91E18;">Prendre rendez-vous pour une visite</a></p>'
+            '<p style="margin-top:20px;">À bientôt,<br/>Lolirine Garde-meubles<br/>'
+            'Rue de la Drève Boninas 2, 5021 Boninne<br/>0497/44.41.46 – 0498/52.11.31<br/>'
+            'Bureau : lundi-jeudi 9h-18h, vendredi 9h-17h, samedi 10h-16h</p>'
+            '<p style="color:#888;font-size:12px;">Vous pouvez répondre directement à cet e-mail.</p>'
+            '</div>'
+        ) % (escape(nom), bloc_recap, base, base)
+
+        mail = self.env['mail.mail'].sudo().create({
+            'subject': 'Lolirine Garde-meubles — votre demande de réservation est bien reçue',
+            'body_html': corps,
+            'email_to': self.email_from,
+            'email_from': expediteur,
+            'reply_to': repondre_a,
+            'auto_delete': False,
+            'model': 'crm.lead',
+            'res_id': self.id,
+        })
+        mail.send()
+
     @api.model_create_multi
     def create(self, vals_list):
         """Notifie pour les leads/contacts créés depuis le site web."""
@@ -168,6 +225,11 @@ class CrmLead(models.Model):
                     lead._lolirine_email_garde_meuble()
                 except Exception as e:  # noqa: BLE001
                     _logger.error("E-mail garde-meuble non envoyé pour la piste %s : %s", lead.id, e)
+                if self.env.context.get('lolirine_accuse_reception'):
+                    try:
+                        lead._lolirine_accuse_reception_garde_meuble()
+                    except Exception as e:  # noqa: BLE001
+                        _logger.error("Accusé de réception non envoyé pour la piste %s : %s", lead.id, e)
 
             try:
                 partner = lead.partner_id

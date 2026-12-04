@@ -88,6 +88,14 @@ class CalendarEvent(models.Model):
             team = Team.browse()
         if team:
             vals['team_id'] = team.id
+        if site and site.id == 1:
+            Source = self.env['utm.source'].sudo()
+            source = Source.search([('name', '=', 'Site garde-meuble')], limit=1) or \
+                Source.create({'name': 'Site garde-meuble'})
+            vals['source_id'] = source.id
+            medium = self.env.ref('utm.utm_medium_website', raise_if_not_found=False)
+            if medium:
+                vals['medium_id'] = medium.id
         if appt:
             vals['name'] = '%s - %s' % (appt.name, partner.name or self.name or '')
         if partner:
