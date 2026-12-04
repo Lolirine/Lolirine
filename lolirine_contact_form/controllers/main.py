@@ -2,7 +2,7 @@
 import base64
 import re
 
-from odoo import http, _
+from odoo import fields, http, _
 from odoo.http import request
 import json
 import logging
@@ -156,6 +156,10 @@ class LolirineContactForm(http.Controller):
                     if contenu:
                         lead_vals['id_card_' + cote] = contenu
                         lead_vals['id_card_%s_filename' % cote] = nom_fichier
+                if post.get('cgv_ok'):
+                    lead_vals['special_requests'] = ("Conditions générales acceptées en ligne le %s.\n%s" % (
+                        fields.Date.context_today(request.env['crm.lead']).strftime('%d/%m/%Y'), demandes or '')).strip()
+                    demandes = lead_vals['special_requests']
                 if not (lead_vals.get('id_card_recto') and lead_vals.get('id_card_verso')):
                     lead_vals['special_requests'] = ("⚠ Carte d'identité incomplète ou non reçue.\n" + (demandes or '')).strip()
 

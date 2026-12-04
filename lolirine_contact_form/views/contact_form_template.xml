@@ -4,7 +4,7 @@
     <!-- Page du formulaire de contact -->
     <template id="contact_form_page" name="Formulaire de contact Garde-Meubles">
         <t t-call="website.layout">
-            <t t-set="additional_title">Demande de Réservation</t>
+            <t t-set="additional_title">Réserver un box ou demander des informations</t>
             
             <div id="wrap" class="oe_structure">
                 
@@ -296,6 +296,14 @@
                                                 </div>
                                             </div>
                                             
+                                            <!-- Réservation : acceptation des conditions générales -->
+                                            <div id="bloc_cgv" class="form-check mb-3">
+                                                <input class="form-check-input js-resa-requis" type="checkbox" name="cgv_ok" id="cgv_ok"/>
+                                                <label class="form-check-label" for="cgv_ok">
+                                                    J'ai lu et j'accepte les <a href="/conditions-generales" target="_blank">conditions générales de location</a> <span class="text-danger">*</span>
+                                                </label>
+                                            </div>
+
                                             <!-- Bouton soumettre -->
                                             <div class="d-grid gap-2">
                                                 <button type="submit" class="btn btn-lg text-white" style="background-color: #C91E18;">
@@ -413,6 +421,8 @@
                         var secIdentite = document.getElementById('section_identite');
                         if (secAdresse) secAdresse.style.display = estResa ? '' : 'none';
                         if (secIdentite) secIdentite.style.display = estResa ? '' : 'none';
+                        var blocCgv = document.getElementById('bloc_cgv');
+                        if (blocCgv) blocCgv.style.display = estResa ? '' : 'none';
                         adresseRequis.forEach(function(id) {
                             var f = document.getElementById(id);
                             if (f) f.required = estResa;
