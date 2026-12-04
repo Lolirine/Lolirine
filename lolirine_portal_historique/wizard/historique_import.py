@@ -214,7 +214,8 @@ class HistoriqueImport(models.TransientModel):
         contrats_vals, ordre_contrats = [], []
         for c in donnees['contrats']:
             pid = lien.get(c.get('client_id'))
-            if not pid:
+            # « ODO/… » : copies des abonnements Odoo faites par la synchronisation Odoo -> lolirine.be
+            if not pid or (c.get('numero') or '').startswith('ODO/'):
                 continue
             bx = boxes.get(c['id'], [])
             contrats_vals.append({
