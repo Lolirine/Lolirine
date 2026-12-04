@@ -289,3 +289,20 @@ html[data-website-id="1"] header .dropdown-menu {
     html[data-website-id="1"] #wrap .list-group-item,
     html[data-website-id="1"] footer#bottom { background-color: rgba(255, 255, 255, 0.92) !important; }
 }
+
+/* Colonnes de texte (à côté d'une image ou seules) : panneau de verre autour du texte.
+   Pas sur les colonnes qui contiennent une image, une carte, un formulaire ou le plan. */
+html[data-website-id="1"] #wrap section:not(.o_cc3):not(.o_cc4):not(.o_cc5) .row > [class*="col-"]:has(> h2, > h3, > p):not(:has(img, iframe, form, .card, .s_map, .plan-svg, .floor-container, .lr-card, .o_portal_docs)) {
+    background-color: rgba(255, 255, 255, 0.3);
+    -webkit-backdrop-filter: blur(14px) saturate(150%);
+    backdrop-filter: blur(14px) saturate(150%);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+    padding: 24px 26px;
+}
+html[data-website-id="1"] #wrap .storage-plan-wrapper .row > [class*="col-"],
+html[data-website-id="1"] #wrap #lolirine_contact_form .row > [class*="col-"],
+html[data-website-id="1"] #wrap #attente .row > [class*="col-"] {
+    background: none; -webkit-backdrop-filter: none; backdrop-filter: none; border: 0; box-shadow: none; padding: revert;
+}
