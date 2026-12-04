@@ -214,7 +214,7 @@ class CrmLead(models.Model):
         
         # Convertir en opportunité si c'est un lead
         if self.type == 'lead':
-            self.convert_opportunity(partner.id)
+            self.convert_opportunity(partner)  # Odoo 19 : attend le contact, pas son id
         
         # Ouvrir le formulaire de création d'abonnement pré-rempli
         return {
