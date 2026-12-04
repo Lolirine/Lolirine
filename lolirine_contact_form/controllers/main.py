@@ -122,6 +122,10 @@ class LolirineContactForm(http.Controller):
             if sales_team:
                 lead_vals['team_id'] = sales_team.id
 
+            # Vendeur : celui du site, sinon le chef d'équipe (jamais l'utilisateur public)
+            salesperson = request.website.crm_default_user_id or (sales_team.user_id if sales_team else False)
+            lead_vals['user_id'] = salesperson.id if salesperson else False
+
             # Créer le lead
             lead = Lead.with_context(lolirine_notify_lead=True).create(lead_vals)
             

@@ -122,9 +122,9 @@ class PoolContactController(http.Controller):
 ═══════════════════════════════════════════
             """.strip()
             
-            # Équipe du site Pool Store (formulaires du site 6), sinon l'équipe « Pool Store »
-            team = request.website.crm_default_team_id or request.env['crm.team'].sudo().search(
-                [('name', '=', 'Pool Store')], limit=1)
+            # Toujours l'équipe « Pool Store », même si le formulaire est ouvert depuis le site garde-meuble
+            team = request.env['crm.team'].sudo().search(
+                [('name', '=', 'Pool Store')], limit=1) or request.website.crm_default_team_id
             tag = request.env['crm.tag'].sudo().search([('name', '=', 'Pool Store')], limit=1)
             
             # Créer l'opportunité
@@ -143,6 +143,10 @@ class PoolContactController(http.Controller):
             
             if team:
                 lead_vals['team_id'] = team.id
+
+            # Vendeur : chef de l'équipe Pool Store (jamais l'utilisateur public)
+            salesperson = (team.user_id if team else False) or request.website.crm_default_user_id
+            lead_vals['user_id'] = salesperson.id if salesperson else False
             if tag:
                 lead_vals['tag_ids'] = [(4, tag.id)]
 
