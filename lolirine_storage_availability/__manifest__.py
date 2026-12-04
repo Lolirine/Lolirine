@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Lolirine Storage Availability',
-    'version': '19.0.1.0.4',
+    'version': '19.0.1.1.0',
     'category': 'Website/Website',
     'summary': 'Gestion de la disponibilité des box de stockage avec bouton rendez-vous',
     'description': """
@@ -41,6 +41,7 @@ Auteur: Lolirine SPRL
         'views/product_template_views.xml',
         'views/res_config_settings_views.xml',
         'views/website_sale_templates.xml',
+        'views/seo_templates.xml',
         'views/snippets.xml',
         'views/server_actions.xml',
         'views/storage_quote_wizard_views.xml',

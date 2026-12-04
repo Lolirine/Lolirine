@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Site garde-meuble : fiche « entreprise locale » (SelfStorage) pour Google -->
+    <template id="garde_meuble_jsonld" inherit_id="website.layout" name="Lolirine : données structurées garde-meuble">
+        <xpath expr="//head" position="inside">
+            <script t-if="website and website.id == 1" type="application/ld+json"
+                    t-out="website._lolirine_gm_jsonld()"/>
+        </xpath>
+    </template>
+</odoo>
