@@ -316,7 +316,24 @@ class ProductTemplate(models.Model):
             'soon_available': 'lolirine_storage_availability.ribbon_storage_soon_available',
         }
         
+        # Étiquettes (filtre « Étiquettes » de la boutique) : une seule étiquette de statut par box
+        status_tag_mapping = {
+            'available': 'Libre',
+            'rented': 'Loué',
+            'reserved': 'Réservé',
+            'maintenance': 'En Maintenance',
+            'cleaning': 'En Nettoyage',
+            'soon_available': 'Libre Prochainement',
+        }
+        Tag = self.env['product.tag'].sudo()
+        tags_statut = Tag.search([('name', 'in', list(status_tag_mapping.values()))])
+        tag_par_nom = {t.name: t for t in tags_statut}
+
         for product in self.filtered('is_storage_box'):
+            tag = tag_par_nom.get(status_tag_mapping.get(product.storage_status))
+            voulu = (product.product_tag_ids - tags_statut) | (tag or Tag)
+            if voulu != product.product_tag_ids:
+                super(ProductTemplate, product).write({'product_tag_ids': [(6, 0, voulu.ids)]})
             ribbon_xmlid = status_ribbon_mapping.get(product.storage_status)
             if ribbon_xmlid:
                 try:
