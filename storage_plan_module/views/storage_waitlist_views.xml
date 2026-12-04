@@ -90,7 +90,10 @@
                     <div class="alert alert-success text-center">Merci, vous êtes bien inscrit(e) sur la liste d'attente.
                         Nous vous prévenons dès qu'un box se libère.</div>
                 </t>
-                <form t-else="" action="/storage/waitlist/submit" method="post" class="row g-2">
+                <t t-else="">
+                <div t-if="request.params.get('attente') == 'email'" class="alert alert-danger text-center">
+                    L'adresse e-mail encodée n'est pas valide ou contient une faute de frappe. Vérifiez-la et réessayez.</div>
+                <form action="/storage/waitlist/submit" method="post" class="row g-2">
                     <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                     <div class="col-md-6"><input type="text" name="name" class="form-control" placeholder="Nom et prénom *" required="required"/></div>
                     <div class="col-md-6"><input type="email" name="email" class="form-control" placeholder="E-mail *" required="required"/></div>
@@ -110,6 +113,7 @@
                         <button type="submit" class="btn btn-danger px-4">M'inscrire sur la liste d'attente</button>
                     </div>
                 </form>
+                </t>
             </div>
         </section>
     </template>

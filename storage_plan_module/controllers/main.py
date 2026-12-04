@@ -349,8 +349,11 @@ class StorageWaitlistController(http.Controller):
         import re as _re
         from odoo.addons.storage_plan_module.models.storage_waitlist import TAILLES
         nom = (post.get('name') or '').strip()[:120]
-        email = (post.get('email') or '').strip()[:160]
-        if not nom or not email or '@' not in email:
+        from odoo.addons.lolirine_email_check.tools import verifier_email
+        email, erreur_email = verifier_email((post.get('email') or '')[:160])
+        if erreur_email:
+            return request.redirect('/storage/plan?attente=email#attente')
+        if not nom:
             return request.redirect('/storage/plan#attente')
         taille = post.get('size_category') if post.get('size_category') in dict(TAILLES) else 'any'
         code = _re.sub(r'[^A-Za-z0-9]', '', post.get('box_code') or '').upper()[:10]

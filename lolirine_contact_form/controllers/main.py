@@ -114,6 +114,14 @@ class LolirineContactForm(http.Controller):
     @http.route('/contact-garde-meubles/submit', type='http', auth='public', website=True, methods=['POST'], csrf=True)
     def contact_form_submit(self, **post):
         """Traitement du formulaire de contact"""
+        # Adresse e-mail : format, fautes de frappe courantes et confirmation
+        from odoo.addons.lolirine_email_check.tools import verifier_email
+        email, erreur_email = verifier_email(post.get('email'))
+        if not erreur_email and (post.get('email_confirm') or '').strip().lower() != email.lower():
+            erreur_email = "Les deux adresses e-mail ne correspondent pas. Retapez-les à l'identique."
+        if erreur_email:
+            return request.render('lolirine_contact_form.contact_form_error', {'message': erreur_email})
+        post['email'] = email
         try:
             # Déterminer le nom à utiliser
             is_company = post.get('is_company') == 'on'

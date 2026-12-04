@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Inscription à l'espace client : adresse e-mail contrôlée et à confirmer -->
+    <template id="signup_email_check" inherit_id="auth_signup.signup" name="Lolirine : confirmation de l'e-mail à l'inscription">
+        <xpath expr="//input[@name='login']" position="attributes">
+            <attribute name="type">email</attribute>
+            <attribute name="autocomplete">email</attribute>
+            <attribute name="data-lr-email">1</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('field-login')]" position="after">
+            <div class="mb-3 field-confirm_login">
+                <label for="confirm_login" class="form-label">Confirmez votre adresse e-mail</label>
+                <input type="email" name="confirm_login" id="confirm_login" class="form-control"
+                       autocapitalize="off" autocomplete="off" required="required" placeholder="name@example.com"
+                       data-lr-email-confirm="login"
+                       t-att-value="request.params.get('confirm_login') or (login if token else None)"/>
+                <div class="form-text">Retapez votre adresse pour éviter toute faute de frappe :
+                    c'est elle qui vous servira à vous connecter et à recevoir vos factures.</div>
+            </div>
+        </xpath>
+    </template>
+</odoo>

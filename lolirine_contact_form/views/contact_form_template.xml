@@ -124,7 +124,14 @@
                                                     </div>
                                                     <div class="col-md-6 mb-3">
                                                         <label class="form-label fw-bold">Email <span class="text-danger">*</span></label>
-                                                        <input type="email" class="form-control" name="email" required="" placeholder="jean.dupont@email.com"/>
+                                                        <input type="email" class="form-control" name="email" required="" placeholder="jean.dupont@email.com" autocomplete="email"/>
+                                                    </div>
+                                                </div>
+
+                                                <div class="row">
+                                                    <div class="col-md-6 offset-md-6 mb-3">
+                                                        <label class="form-label fw-bold">Confirmez votre e-mail <span class="text-danger">*</span></label>
+                                                        <input type="email" class="form-control" name="email_confirm" required="" autocomplete="off" placeholder="Retapez votre adresse e-mail" data-lr-email-confirm="email"/>
                                                     </div>
                                                 </div>
                                                 
@@ -630,13 +637,18 @@
                                     <div class="card-body p-5">
                                         <i class="fa fa-exclamation-triangle text-danger" style="font-size: 80px;"/>
                                         <h1 class="mt-4 text-danger">Oups ! Une erreur s'est produite</h1>
-                                        <p class="lead mt-4">
+                                        <p t-if="message" class="lead mt-4"><t t-esc="message"/></p>
+                                        <p class="lead mt-4" t-if="message">
+                                            Revenez au formulaire pour corriger votre adresse e-mail.
+                                        </p>
+                                        <p class="lead mt-4" t-else="">
                                             Nous n'avons pas pu enregistrer votre demande.
                                             Veuillez réessayer ou nous contacter directement.
                                         </p>
                                         <div class="mt-4">
-                                            <a href="/contact-garde-meubles" class="btn btn-lg me-2 text-white" style="background-color: #C91E18;">
-                                                <i class="fa fa-refresh me-2"/>Réessayer
+                                            <a href="/contact-garde-meubles" class="btn btn-lg me-2 text-white" style="background-color: #C91E18;"
+                                               t-att-onclick="'if (history.length &gt; 1) { history.back(); return false; }' if message else None">
+                                                <i class="fa fa-refresh me-2"/><t t-if="message">Corriger mon adresse</t><t t-else="">Réessayer</t>
                                             </a>
                                             <a href="tel:+32497444146" class="btn btn-outline-secondary btn-lg">
                                                 <i class="fa fa-phone me-2"/>Appeler
