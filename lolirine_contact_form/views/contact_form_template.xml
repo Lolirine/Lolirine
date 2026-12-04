@@ -342,6 +342,9 @@
                                                 <label class="form-check-label" for="cgv_ok">
                                                     J'ai lu et j'accepte les <a href="/conditions-generales" target="_blank">conditions générales de location</a> <span class="text-danger">*</span>
                                                 </label>
+                                                <div class="form-text">Toute réservation entraîne des frais de dossier de 15 €, uniques et non remboursables.
+                                                    Une fois le box réservé, vous disposez de 10 jours pour en prendre possession ;
+                                                    à défaut, une indemnité correspondant à 1 mois de loyer est due.</div>
                                             </div>
 
                                             <!-- Bouton soumettre -->
