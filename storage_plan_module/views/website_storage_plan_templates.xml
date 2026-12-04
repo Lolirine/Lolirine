@@ -122,6 +122,8 @@
                                 <!-- Zone pour ajouter des blocs ENTRE le plan et le calculateur -->
                 <div class="oe_structure oe_empty" id="storage_plan_between"></div>
 
+                <t t-call="storage_plan_module.waitlist_block"/>
+
                 <!-- ==================== CALCULATEUR DE VOLUME ==================== -->
                 <section class="s_text_block pt48 pb48" id="calculateur" data-anchor="true" data-snippet="s_text_block" data-name="Calculateur de Volume">
                     <div class="container volume-calculator-section">

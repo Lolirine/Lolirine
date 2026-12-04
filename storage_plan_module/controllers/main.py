@@ -338,3 +338,51 @@ class StoragePlanController(http.Controller):
             'boxes': results,
             'count': len(results)
         }
+
+
+class StorageWaitlistController(http.Controller):
+    """Inscription publique sur la liste d'attente (page Disponibilité)."""
+
+    @http.route('/storage/waitlist/submit', type='http', auth='public', website=True, methods=['POST'],
+                csrf=True, sitemap=False)
+    def waitlist_submit(self, **post):
+        import re as _re
+        from odoo.addons.storage_plan_module.models.storage_waitlist import TAILLES
+        nom = (post.get('name') or '').strip()[:120]
+        email = (post.get('email') or '').strip()[:160]
+        if not nom or not email or '@' not in email:
+            return request.redirect('/storage/plan#attente')
+        taille = post.get('size_category') if post.get('size_category') in dict(TAILLES) else 'any'
+        code = _re.sub(r'[^A-Za-z0-9]', '', post.get('box_code') or '').upper()[:10]
+        env = request.env
+        box = env['storage.box'].sudo().search([('name', '=', code)], limit=1) if code else env['storage.box']
+        inscrit = env['storage.waitlist'].sudo().create({
+            'name': nom, 'email': email, 'phone': (post.get('phone') or '').strip()[:40],
+            'size_category': taille, 'box_id': box.id or False,
+        })
+        # Piste CRM dans l'équipe Garde-meuble (alerte Gmail + Telegram via lolirine_storage_notify)
+        if 'crm.lead' in env:
+            try:
+                with env.cr.savepoint():
+                    Lead = env['crm.lead'].sudo()
+                    equipe = request.website.crm_default_team_id if 'crm_default_team_id' in request.website._fields else False
+                    equipe = equipe or env['crm.team'].sudo().search([('name', 'ilike', 'garde')], limit=1)
+                    tag = env['crm.tag'].sudo().search([('name', '=', "GM · Liste d'attente")], limit=1) or \
+                        env['crm.tag'].sudo().create({'name': "GM · Liste d'attente"})
+                    vals = {
+                        'name': "Liste d'attente - %s - %s" % (nom, box.name if box else dict(TAILLES)[taille]),
+                        'contact_name': nom, 'email_from': email, 'phone': inscrit.phone,
+                        'type': 'lead', 'tag_ids': [(6, 0, tag.ids)],
+                        'description': "Inscription sur la liste d'attente : %s%s." % (
+                            dict(TAILLES)[taille], (' (box %s)' % box.name) if box else ''),
+                    }
+                    if equipe:
+                        vals['team_id'] = equipe.id
+                        if equipe.user_id:
+                            vals['user_id'] = equipe.user_id.id
+                    lead = Lead.with_context(lolirine_notify_lead=True).create(vals)
+                    inscrit.lead_ref = lead.id
+            except Exception:  # noqa: BLE001
+                import logging
+                logging.getLogger(__name__).exception("Liste d'attente : piste CRM non créée")
+        return request.redirect('/storage/plan?attente=ok#attente')

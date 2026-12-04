@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_storage_waitlist_list" model="ir.ui.view">
+        <field name="name">storage.waitlist.list</field>
+        <field name="model">storage.waitlist</field>
+        <field name="arch" type="xml">
+            <list string="Liste d'attente" decoration-muted="state in ('done', 'cancelled')" decoration-success="state == 'notified'">
+                <field name="create_date" string="Inscrit le" widget="date"/>
+                <field name="name"/>
+                <field name="email"/>
+                <field name="phone"/>
+                <field name="size_category"/>
+                <field name="box_id"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'waiting'" decoration-success="state == 'notified'"/>
+                <field name="notified_box_id" optional="show"/>
+                <field name="notified_date" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_storage_waitlist_form" model="ir.ui.view">
+        <field name="name">storage.waitlist.form</field>
+        <field name="model">storage.waitlist</field>
+        <field name="arch" type="xml">
+            <form string="Inscription en liste d'attente">
+                <header>
+                    <field name="state" widget="statusbar" options="{'clickable': '1'}"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="email" widget="email"/>
+                            <field name="phone" widget="phone"/>
+                        </group>
+                        <group>
+                            <field name="size_category"/>
+                            <field name="box_id"/>
+                            <field name="notified_box_id"/>
+                            <field name="notified_date"/>
+                        </group>
+                    </group>
+                    <field name="message" placeholder="Message du client"/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_storage_waitlist" model="ir.actions.act_window">
+        <field name="name">Liste d'attente</field>
+        <field name="res_model">storage.waitlist</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_waiting': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Aucune inscription en liste d'attente</p>
+            <p>Les visiteurs s'inscrivent depuis la page « Disponibilité ». Ils sont prévenus automatiquement par e-mail
+               dès qu'un box de la taille demandée passe à « Disponible » ou « Bientôt disponible ».</p>
+        </field>
+    </record>
+
+    <record id="view_storage_waitlist_search" model="ir.ui.view">
+        <field name="name">storage.waitlist.search</field>
+        <field name="model">storage.waitlist</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="email"/>
+                <filter name="waiting" string="En attente" domain="[('state', '=', 'waiting')]"/>
+                <filter name="notified" string="Prévenus" domain="[('state', '=', 'notified')]"/>
+                <group>
+                    <filter name="by_size" string="Taille" context="{'group_by': 'size_category'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <menuitem id="menu_storage_waitlist" name="Liste d'attente" parent="menu_reservations"
+              action="action_storage_waitlist" sequence="20"/>
+
+    <!-- Bloc « liste d'attente » affiché sur la page Disponibilité -->
+    <template id="waitlist_block" name="Bloc liste d'attente">
+        <section id="attente" class="py-5" style="background:#fff5f5;">
+            <div class="container" style="max-width: 760px;">
+                <h2 class="text-center mb-2" style="color:#C91E18;">Aucun box ne vous convient pour l'instant ?</h2>
+                <p class="text-center text-muted mb-4">Inscrivez-vous sur notre liste d'attente : vous recevez un e-mail
+                    dès qu'un box de la taille souhaitée se libère.</p>
+                <t t-if="request.params.get('attente') == 'ok'">
+                    <div class="alert alert-success text-center">Merci, vous êtes bien inscrit(e) sur la liste d'attente.
+                        Nous vous prévenons dès qu'un box se libère.</div>
+                </t>
+                <form t-else="" action="/storage/waitlist/submit" method="post" class="row g-2">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <div class="col-md-6"><input type="text" name="name" class="form-control" placeholder="Nom et prénom *" required="required"/></div>
+                    <div class="col-md-6"><input type="email" name="email" class="form-control" placeholder="E-mail *" required="required"/></div>
+                    <div class="col-md-6"><input type="tel" name="phone" class="form-control" placeholder="GSM"/></div>
+                    <div class="col-md-6">
+                        <select name="size_category" class="form-select">
+                            <option value="any">Peu importe la taille</option>
+                            <option value="box_small">Petit box (10 à 12,5 m³)</option>
+                            <option value="box_medium">Box moyen (15 à 18,5 m³)</option>
+                            <option value="box_large">Grand box (20 à 25 m³)</option>
+                            <option value="box_xlarge">Très grand box (30 m³)</option>
+                        </select>
+                    </div>
+                    <div class="col-12"><input type="text" name="box_code" id="attente_box" class="form-control"
+                           placeholder="Un box précis ? (ex. 2G49) — facultatif" t-att-value="request.params.get('box', '')"/></div>
+                    <div class="col-12 text-center mt-2">
+                        <button type="submit" class="btn btn-danger px-4">M'inscrire sur la liste d'attente</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </template>
+</odoo>

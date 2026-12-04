@@ -18,3 +18,4 @@ access_storage_furniture_category_manager,storage.furniture.category.manager,mod
 access_storage_furniture_type_public,storage.furniture.type.public,model_storage_furniture_type,base.group_public,1,0,0,0
 access_storage_furniture_type_user,storage.furniture.type.user,model_storage_furniture_type,base.group_user,1,1,1,0
 access_storage_furniture_type_manager,storage.furniture.type.manager,model_storage_furniture_type,base.group_system,1,1,1,1
+access_storage_waitlist_user,storage.waitlist.user,model_storage_waitlist,base.group_user,1,1,1,1

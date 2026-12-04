@@ -261,10 +261,19 @@
 
             // Activer/désactiver les boutons
             var isAvailable = boxData.status === 'disponible';
+            var code = encodeURIComponent(boxData.name || '');
+            $('#btn-appointment, #btn-reserve').removeClass('disabled').css('pointer-events', 'auto');
             if (isAvailable) {
-                $('#btn-appointment, #btn-reserve').removeClass('disabled').css('pointer-events', 'auto');
+                $('#btn-appointment').attr('href', '/appointment/2').text('Prendre rendez-vous');
+                $('#btn-reserve').attr('href', '/contact-garde-meubles?box=' + code).text('Réserver ce box');
             } else {
-                $('#btn-appointment, #btn-reserve').addClass('disabled').css('pointer-events', 'none');
+                // Box occupé : devis possible quand même, ou inscription sur la liste d'attente
+                $('#btn-appointment').attr('href', '/contact-garde-meubles?type=devis&box=' + code).text('Demander un devis');
+                $('#btn-reserve').attr('href', '#attente').text("M'inscrire en liste d'attente")
+                    .off('click.attente').on('click.attente', function() {
+                        $('#attente_box').val(boxData.name || '');
+                        try { $('#boxDetailsModal').modal('hide'); } catch (e) { $('#boxDetailsModal').removeClass('show').hide(); $('body').removeClass('modal-open'); }
+                    });
             }
             
             // Dessiner la vue 3D
