@@ -175,6 +175,8 @@ body.editor_enable .gm-whatsapp { display: none !important; }
 
     /* Carte « Nous localiser » : hauteur raisonnable, texte d'accès sous la carte */
     html[data-website-id="1"] section.s_map { padding-top: 260px !important; padding-bottom: 0 !important; }
+    /* la carte occupe les 260 px du haut, les horaires passent dessous (plus de recouvrement) */
+    html[data-website-id="1"] section.s_map .map_container { bottom: auto !important; height: 260px !important; }
     html[data-website-id="1"] section.s_map .description {
         position: relative !important; inset: auto !important; margin-top: 0; padding: 12px 16px;
         font-size: .95rem;
@@ -183,7 +185,11 @@ body.editor_enable .gm-whatsapp { display: none !important; }
     /* Grands titres et boutons moins envahissants */
     html[data-website-id="1"] #wrap .display-1-fs,
     html[data-website-id="1"] #wrap .display-2-fs,
-    html[data-website-id="1"] #wrap .display-3-fs { font-size: 2rem !important; line-height: 1.15; }
+    html[data-website-id="1"] #wrap .display-3-fs,
+    html[data-website-id="1"] #wrap .display-1,
+    html[data-website-id="1"] #wrap .display-2,
+    html[data-website-id="1"] #wrap .display-3,
+    html[data-website-id="1"] #wrap .display-4 { font-size: 2rem !important; line-height: 1.15; overflow-wrap: anywhere; }
     html[data-website-id="1"] #wrap .btn-lg { font-size: 1rem; padding: .6rem 1.1rem; }
 
     /* Tableaux de tarifs : jamais plus larges que l'écran */
