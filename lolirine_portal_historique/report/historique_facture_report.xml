@@ -45,7 +45,7 @@
                             <td t-out="l.intitule"/>
                             <td class="text-end" t-out="'%g' % l.quantite"/>
                             <td class="text-end" t-out="'%.2f €' % l.prix_unitaire_tvac"/>
-                            <td class="text-end" t-out="'%g %%' % l.taux_tva"/>
+                            <td class="text-end" t-out="('%g' % l.taux_tva) + ' %'"/>
                             <td class="text-end" t-out="'%.2f €' % l.total_tvac"/>
                         </tr>
                     </tbody>

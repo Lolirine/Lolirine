@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': "Lolirine - Historique des locations (lolirine.be) dans l'espace client",
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.0.1',
     'category': 'Website',
     'summary': "Anciens contrats et factures du garde-meuble (avant 2026) en lecture seule, côté client et côté gestion",
     'description': """
