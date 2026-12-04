@@ -112,7 +112,7 @@
             var href = $(this).attr('href');
             if (href === '#') {
                 e.preventDefault();
-                alert('Contactez-nous au +32 50 XX XX XX ou par email à contact@lolirine.be');
+                window.location.href = '/contact-garde-meubles';
             }
         });
 
@@ -256,6 +256,9 @@
                 $('#detail-date-available').hide();
             }
             
+            // « Réserver ce box » : formulaire garde-meuble prérempli avec le numéro du box
+            $('#btn-reserve').attr('href', '/contact-garde-meubles?box=' + encodeURIComponent(boxData.name || ''));
+
             // Activer/désactiver les boutons
             var isAvailable = boxData.status === 'disponible';
             if (isAvailable) {

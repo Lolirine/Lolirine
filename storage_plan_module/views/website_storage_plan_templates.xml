@@ -33,7 +33,7 @@
                                 </t>
                                 <t t-else="">
                                     <p class="plan-dispo-complet"><span class="plan-badge plan-badge-occupe">Actuellement complet</span> — tous nos box sont loués.
-                                    <a href="/contactus">Laissez-nous vos coordonnées</a> : nous vous prévenons dès qu'un box se libère.</p>
+                                    <a href="/contact-garde-meubles">Laissez-nous vos coordonnées</a> : nous vous prévenons dès qu'un box se libère.</p>
                                 </t>
                             </div>
                             <p class="plan-hint" data-oe-protected="true">Cliquez sur un box pour voir les informations complètes.</p>
@@ -76,7 +76,7 @@
                                             </div>
                                         </t>
                                     </div>
-                                    <a href="/contactus" class="btn btn-danger btn-lg btn-demande-generale s_btn" data-name="Bouton Demande"><span>Demande générale</span></a>
+                                    <a href="/contact-garde-meubles" class="btn btn-danger btn-lg btn-demande-generale s_btn" data-name="Bouton Demande"><span>Demande générale</span></a>
                                 </div>
                                 
                                 <div class="forklift-image">
@@ -110,8 +110,8 @@
                                             <dt class="col-sm-5">Prix:</dt><dd class="col-sm-7" id="detail-price"></dd>
                                             <dt class="col-sm-5">Statut:</dt><dd class="col-sm-7"><span class="badge" id="detail-status"></span></dd>
                                         </dl>
-                                        <a href="/contactus" class="btn btn-secondary w-100 mb-2" id="btn-appointment" target="_blank">Prendre rendez-vous</a>
-                                        <a href="/contactus" class="btn btn-danger w-100" id="btn-reserve" target="_blank">Réserver ce box</a>
+                                        <a href="/appointment/2" class="btn btn-secondary w-100 mb-2" id="btn-appointment">Prendre rendez-vous</a>
+                                        <a href="/contact-garde-meubles" class="btn btn-danger w-100" id="btn-reserve">Réserver ce box</a>
                                     </div>
                                 </div>
                             </div>
@@ -119,25 +119,7 @@
                     </div>
                 </div>
                 
-                <!-- ==================== CONFIGURATION BOUTONS MODALE ==================== -->
-                <!-- Cette section est visible UNIQUEMENT en mode édition -->
-                <section class="s_text_block modal-buttons-config-section" data-snippet="s_text_block" data-name="Boutons fenêtre modale">
-                    <div class="container">
-                        <div class="modal-buttons-config-inner">
-                            <div class="config-header">
-                                <i class="fa fa-cog"></i> Configuration des boutons de la fenêtre modale
-                            </div>
-                            <p class="config-description">Ces boutons apparaissent quand un visiteur clique sur un box. Modifiez leur texte et leur lien ici :</p>
-                            <div class="config-buttons-row">
-                                <a href="/contactus" class="btn btn-secondary btn-lg" id="config-btn-appointment">Prendre rendez-vous</a>
-                                <a href="/contactus" class="btn btn-danger btn-lg" id="config-btn-reserve">Réserver ce box</a>
-                            </div>
-                            <p class="config-hint"><i class="fa fa-info-circle"></i> Cliquez sur un bouton pour modifier son texte, son lien et son style.</p>
-                        </div>
-                    </div>
-                </section>
-
-                <!-- Zone pour ajouter des blocs ENTRE le plan et le calculateur -->
+                                <!-- Zone pour ajouter des blocs ENTRE le plan et le calculateur -->
                 <div class="oe_structure oe_empty" id="storage_plan_between"></div>
 
                 <!-- ==================== CALCULATEUR DE VOLUME ==================== -->

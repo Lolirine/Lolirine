@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+import re
 
 from odoo import http, _
 from odoo.http import request
@@ -44,11 +45,18 @@ class LolirineContactForm(http.Controller):
             return self._vers_contact_pool()
         countries = request.env['res.country'].sudo().search([])
         belgium = request.env.ref('base.be', raise_if_not_found=False)
-        
+
         return request.render('lolirine_contact_form.contact_form_page', {
             'countries': countries,
             'default_country': belgium,
+            # Box choisi sur le plan (/storage/plan → « Réserver ce box »)
+            'box_choisi': self._code_box(kwargs.get('box')),
         })
+
+    @staticmethod
+    def _code_box(valeur):
+        """Code de box reçu dans l'adresse ou le formulaire, nettoyé (ex. « 2G49 »)."""
+        return re.sub(r'[^A-Za-z0-9 \-]', '', valeur or '').strip()[:20]
 
     @http.route('/contact-garde-meubles/submit', type='http', auth='public', website=True, methods=['POST'], csrf=True)
     def contact_form_submit(self, **post):
@@ -63,9 +71,15 @@ class LolirineContactForm(http.Controller):
                 name = post.get('name', '')
                 contact_name = name
             
+            # Box choisi sur le plan, s'il y en a un
+            box = self._code_box(post.get('box_code'))
+            demandes = post.get('special_requests', '')
+            if box:
+                demandes = f"Box choisi sur le plan : {box}" + (f"\n{demandes}" if demandes else '')
+
             # Récupérer les données du formulaire
             lead_vals = {
-                'name': f"Demande web - {name or 'Sans nom'}",
+                'name': f"Demande web - {name or 'Sans nom'}" + (f" - box {box}" if box else ''),
                 'contact_name': contact_name,
                 'partner_name': name if is_company else '',
                 'email_from': post.get('email', ''),
@@ -92,7 +106,7 @@ class LolirineContactForm(http.Controller):
                 'storage_content': post.get('storage_content', ''),
                 'desired_start_date': post.get('start_date') or False,
                 'how_did_you_hear': post.get('source', ''),
-                'special_requests': post.get('special_requests', ''),
+                'special_requests': demandes,
                 
                 # Type de lead
                 'type': 'lead',

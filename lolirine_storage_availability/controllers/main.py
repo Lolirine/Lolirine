@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 import json
+import re
 from odoo import http
 from odoo.http import request
 
@@ -25,7 +26,7 @@ class StorageBoxController(http.Controller):
             'show_appointment_button': product.show_appointment_button,
             'show_general_inquiry_button': product.show_general_inquiry_button,
             'appointment_url': product.appointment_url or '/appointment',
-            'general_inquiry_url': product.general_inquiry_url or '/contactus',
+            'general_inquiry_url': product.general_inquiry_url or '/contact-garde-meubles',
             'appointment_button_label': product.appointment_button_label or 'Contactez-nous',
             'general_inquiry_button_label': product.general_inquiry_button_label or 'Demande générale',
         }
@@ -56,18 +57,25 @@ class StorageBoxController(http.Controller):
         
         data = {
             'is_storage_box': True,
+            'box_code': self._code_box(product),
             'storage_status': product.storage_status,
             'storage_status_display': product.storage_status_display,
             'show_badge': show_badge,
             'show_appointment_button': product.show_appointment_button,
             'show_general_inquiry_button': product.show_general_inquiry_button,
             'appointment_url': product.appointment_url or '/appointment',
-            'general_inquiry_url': product.general_inquiry_url or '/contactus',
+            'general_inquiry_url': product.general_inquiry_url or '/contact-garde-meubles',
             'appointment_button_label': product.appointment_button_label or 'Contactez-nous',
             'general_inquiry_button_label': product.general_inquiry_button_label or 'Demande générale',
         }
         
         return self._json_response(data)
+
+    @staticmethod
+    def _code_box(product):
+        """Numéro du box tiré du nom du produit (« Box 2G49 – 10,5 m³ … » → « 2G49 »)."""
+        trouve = re.search(r'\bBox\s+([A-Za-z0-9]+)', product.name or '')
+        return trouve.group(1) if trouve else ''
 
     def _json_response(self, data):
         """Retourne une réponse JSON avec les bons headers"""

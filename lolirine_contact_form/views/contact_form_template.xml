@@ -169,6 +169,10 @@
                                                 <h5 class="mb-3" style="color: #C91E18;">
                                                     <i class="fa fa-archive me-2"/>Vos besoins en stockage
                                                 </h5>
+                                                <div t-if="box_choisi" class="alert alert-danger py-2 mb-3">
+                                                    <i class="fa fa-cube me-2"/>Box choisi sur le plan : <strong t-esc="box_choisi"/>
+                                                    <input type="hidden" name="box_code" t-att-value="box_choisi"/>
+                                                </div>
                                                 
                                                 <div class="row">
                                                     <div class="col-md-6 mb-3">

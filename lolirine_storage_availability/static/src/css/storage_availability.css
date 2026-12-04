@@ -215,3 +215,14 @@ body.lolirine-storage-box .btn-primary[type="submit"]:not(#lolirine_storage_butt
 .oe_website_sale .storage-general-inquiry-button {
     margin-top: 1rem;
 }
+
+/* ── Site garde-meuble (site 1) : un box se réserve par le formulaire, pas par le panier ──
+   Boutons panier / souhaits / comparer masqués dans les listes de box et dans l'en-tête. */
+html[data-website-id="1"] .o_wsale_product_btn,
+html[data-website-id="1"] .o_wsale_my_cart,
+html[data-website-id="1"] .o_wsale_my_wish,
+html[data-website-id="1"] .o_add_wishlist_dyn,
+html[data-website-id="1"] .o_add_compare_dyn,
+html[data-website-id="1"] .o_product_feature_panel {
+    display: none !important;
+}

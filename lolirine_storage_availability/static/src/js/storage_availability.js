@@ -161,22 +161,31 @@ console.log('=== Lolirine Storage v4.1: Script chargé ===');
 
         function modifyCartButton(data) {
             var cartButtons = document.querySelectorAll('#add_to_cart, button[name="add_to_cart"], .js_check_product');
-            
+            var libre = data.storage_status === 'available';
+            var cible = '/contact-garde-meubles' + (data.box_code ? '?box=' + encodeURIComponent(data.box_code) : '');
+
             cartButtons.forEach(function(btn) {
                 var link = document.createElement('a');
-                link.href = '/storage/plan';
+                link.href = cible;
                 link.className = btn.className;
                 link.style.cssText = btn.style.cssText || '';
-                link.innerHTML = '<i class="fa fa-search me-2"></i>Voir les boxes disponibles';
+                link.innerHTML = libre
+                    ? '<i class="fa fa-check me-2"></i>Réserver ce box'
+                    : '<i class="fa fa-envelope me-2"></i>Être prévenu quand il se libère';
                 link.style.display = 'inline-flex';
                 link.style.alignItems = 'center';
                 link.style.justifyContent = 'center';
                 link.style.textDecoration = 'none';
-                
+
                 if (btn.parentNode) {
                     btn.parentNode.replaceChild(link, btn);
-                    console.log('Lolirine Storage: Bouton panier remplacé');
+                    console.log('Lolirine Storage: Bouton panier remplacé par « Réserver ce box »');
                 }
+            });
+
+            // Pas de liste de souhaits ni de comparateur pour un box
+            document.querySelectorAll('.o_add_wishlist_dyn, .o_add_wishlist, .o_add_compare_dyn, .o_add_compare, [data-action="o_comparelist"]').forEach(function(el) {
+                el.style.setProperty('display', 'none', 'important');
             });
         }
 
@@ -256,7 +265,7 @@ console.log('=== Lolirine Storage v4.1: Script chargé ===');
                 html += '<p style="text-align:center;color:#666;margin-top:10px;margin-bottom:0;font-size:14px;">';
                 html += '<i class="fa fa-info-circle"></i> Prenez rendez-vous pour visiter ce box</p>';
             } else if (data.storage_status !== 'available') {
-                html += '<a href="' + escHtml(data.general_inquiry_url || '/contactus') + '" ';
+                html += '<a href="' + escHtml(data.general_inquiry_url || '/contact-garde-meubles') + '" ';
                 html += 'style="display:block;width:100%;padding:18px;font-size:20px;font-weight:bold;text-align:center;color:#fff;background:#6c757d;border:none;border-radius:10px;text-decoration:none;box-shadow:0 4px 6px rgba(0,0,0,0.1);">';
                 html += '<i class="fa fa-envelope" style="margin-right:10px;"></i>';
                 html += escHtml(data.general_inquiry_button_label || 'Demande générale');
