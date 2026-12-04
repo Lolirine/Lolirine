@@ -8,7 +8,7 @@
 html[data-website-id="1"] {
     --lr-red: #C91E18;
     --lr-red-dark: #9E140F;
-    --lr-glass-white: rgba(255, 255, 255, 0.55);
+    --lr-glass-white: rgba(255, 255, 255, 0.36);
     --lr-glass-border: rgba(255, 255, 255, 0.6);
     --lr-glass-shadow: 0 10px 30px rgba(0, 0, 0, 0.12), inset 0 1px 1px rgba(255, 255, 255, 0.45);
 }
@@ -16,7 +16,7 @@ html[data-website-id="1"] {
 /* ---------- Boutons : verre teinté rouge, relief doux, léger soulèvement ---------- */
 html[data-website-id="1"] #wrapwrap .btn-primary,
 html[data-website-id="1"] #wrapwrap .btn-danger {
-    background-color: rgba(201, 30, 24, 0.78) !important;
+    background-color: rgba(201, 30, 24, 0.62) !important;
     background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0)) !important;
     -webkit-backdrop-filter: blur(14px) saturate(160%);
     backdrop-filter: blur(14px) saturate(160%);
@@ -30,7 +30,7 @@ html[data-website-id="1"] #wrapwrap .btn-danger {
 }
 html[data-website-id="1"] #wrapwrap .btn-primary:hover,
 html[data-website-id="1"] #wrapwrap .btn-danger:hover {
-    background-color: rgba(158, 20, 15, 0.88) !important;
+    background-color: rgba(158, 20, 15, 0.78) !important;
     transform: translateY(-2px);
     box-shadow: 0 10px 28px rgba(201, 30, 24, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.45);
 }
@@ -41,7 +41,7 @@ html[data-website-id="1"] #wrapwrap .btn-light,
 html[data-website-id="1"] #wrapwrap .btn-outline-primary,
 html[data-website-id="1"] #wrapwrap .btn-outline-danger,
 html[data-website-id="1"] #wrapwrap .btn-outline-secondary {
-    background-color: rgba(255, 255, 255, 0.6) !important;
+    background-color: rgba(255, 255, 255, 0.42) !important;
     background-image: none !important;
     -webkit-backdrop-filter: blur(14px) saturate(160%);
     backdrop-filter: blur(14px) saturate(160%);
@@ -72,7 +72,7 @@ html[data-website-id="1"] header a.btn-primary {
 /* ---------- En-tête : verre clair qui laisse deviner la page au défilement ---------- */
 html[data-website-id="1"] header#top .navbar,
 html[data-website-id="1"] header#top.o_header_affixed .navbar {
-    background-color: rgba(255, 255, 255, 0.72) !important;
+    background-color: rgba(255, 255, 255, 0.55) !important;
     -webkit-backdrop-filter: blur(18px) saturate(160%);
     backdrop-filter: blur(18px) saturate(160%);
     border-bottom: 1px solid rgba(255, 255, 255, 0.6);
@@ -106,7 +106,7 @@ html[data-website-id="1"] #wrap .card-header.bg-primary {
 
 /* Cadres des étages du plan : verre teinté, coins doux */
 html[data-website-id="1"] #wrap .floor-container {
-    background: rgba(102, 153, 153, 0.72);
+    background: rgba(102, 153, 153, 0.55);
     -webkit-backdrop-filter: blur(14px) saturate(150%);
     backdrop-filter: blur(14px) saturate(150%);
     border: 1px solid rgba(255, 255, 255, 0.4);
@@ -124,7 +124,7 @@ html[data-website-id="1"] #lolirine_contact_form,
 html[data-website-id="1"] form.oe_signup_form,
 html[data-website-id="1"] form.oe_login_form,
 html[data-website-id="1"] form.oe_reset_password_form {
-    background-color: rgba(255, 255, 255, 0.6);
+    background-color: rgba(255, 255, 255, 0.4);
     -webkit-backdrop-filter: blur(16px) saturate(160%);
     backdrop-filter: blur(16px) saturate(160%);
     border: 1px solid rgba(255, 255, 255, 0.65);
@@ -145,7 +145,7 @@ html[data-website-id="1"] #wrapwrap .form-select:focus {
 
 /* Fenêtre de détail d'un box (plan) */
 html[data-website-id="1"] #boxDetailsModal .modal-content {
-    background-color: rgba(255, 255, 255, 0.82);
+    background-color: rgba(255, 255, 255, 0.7);
     -webkit-backdrop-filter: blur(20px) saturate(160%);
     backdrop-filter: blur(20px) saturate(160%);
     border: 1px solid rgba(255, 255, 255, 0.7);
@@ -192,3 +192,100 @@ html[data-website-id="1"] .lr-social .lr-wa { background: #25D366; }
 /* Texte forcé en noir dans certains boutons rouges (édité dans l'éditeur du site) : on le remet en blanc */
 html[data-website-id="1"] #wrapwrap .btn-primary .text-black,
 html[data-website-id="1"] #wrapwrap .btn-danger .text-black { color: #fff !important; }
+
+
+/* ==========================================================================
+   Verre sur TOUTES les pages et TOUS les encarts du site garde-meuble
+   ========================================================================== */
+
+/* Fond légèrement animé derrière le contenu, pour que le flou du verre se voie */
+html[data-website-id="1"] body {
+    background:
+        radial-gradient(circle at 12% 18%, rgba(201, 30, 24, 0.18) 0, transparent 38%),
+        radial-gradient(circle at 88% 30%, rgba(214, 170, 120, 0.35) 0, transparent 42%),
+        radial-gradient(circle at 30% 85%, rgba(102, 153, 153, 0.22) 0, transparent 40%),
+        #f4ece2;
+    background-attachment: fixed;
+}
+
+/* Encarts colorés (blocs posés dans l'éditeur avec une couleur de fond) :
+   la couleur d'origine est gardée, mais en verre translucide */
+html[data-website-id="1"] #wrap section .o_cc1:not(section):not(.btn),
+html[data-website-id="1"] #wrap section .o_cc2:not(section):not(.btn),
+html[data-website-id="1"] #wrap section .o_cc3:not(section):not(.btn),
+html[data-website-id="1"] #wrap section .o_cc4:not(section):not(.btn),
+html[data-website-id="1"] #wrap section .o_cc5:not(section):not(.btn) {
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    backdrop-filter: blur(16px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, 0.45) !important;
+    border-radius: 20px;
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.12), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+}
+html[data-website-id="1"] #wrap section .o_cc1:not(section):not(.btn) { background-color: color-mix(in srgb, var(--o-cc1-bg, #fff) 45%, transparent) !important; }
+html[data-website-id="1"] #wrap section .o_cc2:not(section):not(.btn) { background-color: color-mix(in srgb, var(--o-cc2-bg, #f3eee8) 45%, transparent) !important; }
+html[data-website-id="1"] #wrap section .o_cc3:not(section):not(.btn) { background-color: color-mix(in srgb, var(--o-cc3-bg, #c91e18) 62%, transparent) !important; }
+html[data-website-id="1"] #wrap section .o_cc4:not(section):not(.btn) { background-color: color-mix(in srgb, var(--o-cc4-bg, #c91e18) 62%, transparent) !important; }
+html[data-website-id="1"] #wrap section .o_cc5:not(section):not(.btn) { background-color: color-mix(in srgb, var(--o-cc5-bg, #222) 62%, transparent) !important; }
+
+/* Grandes bandes de couleur unie (sections) : légèrement translucides pour laisser voir le fond */
+html[data-website-id="1"] #wrap > section.o_cc1:not(.oe_img_bg):not([style*="background-image"]),
+html[data-website-id="1"] #wrap > section.o_cc2:not(.oe_img_bg):not([style*="background-image"]),
+html[data-website-id="1"] #wrap .oe_structure > section.o_cc1:not(.oe_img_bg):not([style*="background-image"]),
+html[data-website-id="1"] #wrap .oe_structure > section.o_cc2:not(.oe_img_bg):not([style*="background-image"]) {
+    background-color: rgba(255, 255, 255, 0.22) !important;
+}
+
+/* Autres encarts courants : FAQ (accordéons), listes, tableaux, onglets, blocs de chiffres, témoignages */
+html[data-website-id="1"] #wrap .accordion-item,
+html[data-website-id="1"] #wrap .list-group-item,
+html[data-website-id="1"] #wrap .s_blockquote,
+html[data-website-id="1"] #wrap .s_quotes_carousel .carousel-item blockquote,
+html[data-website-id="1"] #wrap .s_numbers .o_grid_item,
+html[data-website-id="1"] #wrap .s_process_steps .s_process_step_content,
+html[data-website-id="1"] #wrap .s_timeline .s_timeline_card,
+html[data-website-id="1"] #wrap .s_comparisons .card,
+html[data-website-id="1"] #wrap .table-responsive,
+html[data-website-id="1"] #wrap .o_portal_my_doc_table,
+html[data-website-id="1"] #wrap .o_portal_sidebar .card,
+html[data-website-id="1"] #wrap .o_portal_docs .list-group-item,
+html[data-website-id="1"] #wrap .o_portal_docs > a,
+html[data-website-id="1"] #wrap .o_portal_my_home .o_portal_index_card {
+    background-color: var(--lr-glass-white) !important;
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    backdrop-filter: blur(16px) saturate(160%);
+    border: 1px solid var(--lr-glass-border) !important;
+    border-radius: 16px;
+    box-shadow: var(--lr-glass-shadow);
+}
+html[data-website-id="1"] #wrap .accordion-item { margin-bottom: 10px; overflow: hidden; }
+html[data-website-id="1"] #wrap .accordion-button { background-color: transparent; }
+html[data-website-id="1"] #wrap .accordion-button:not(.collapsed) { background-color: rgba(201, 30, 24, 0.12); color: var(--lr-red-dark); }
+html[data-website-id="1"] #wrap .table { background-color: transparent; --bs-table-bg: transparent; }
+
+/* Pied de page en verre */
+html[data-website-id="1"] footer#bottom,
+html[data-website-id="1"] footer#bottom .o_footer {
+    background-color: rgba(255, 255, 255, 0.4) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    backdrop-filter: blur(18px) saturate(160%);
+    border-top: 1px solid rgba(255, 255, 255, 0.6);
+}
+html[data-website-id="1"] footer#bottom .o_footer_copyright {
+    background-color: rgba(255, 255, 255, 0.25) !important;
+}
+
+/* Menus déroulants de l'en-tête */
+html[data-website-id="1"] header .dropdown-menu {
+    background-color: rgba(255, 255, 255, 0.72);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    backdrop-filter: blur(18px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    border-radius: 14px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.12);
+}
+
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    html[data-website-id="1"] #wrap .accordion-item,
+    html[data-website-id="1"] #wrap .list-group-item,
+    html[data-website-id="1"] footer#bottom { background-color: rgba(255, 255, 255, 0.92) !important; }
+}
