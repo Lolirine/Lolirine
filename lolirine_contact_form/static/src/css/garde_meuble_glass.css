@@ -306,3 +306,7 @@ html[data-website-id="1"] #wrap #lolirine_contact_form .row > [class*="col-"],
 html[data-website-id="1"] #wrap #attente .row > [class*="col-"] {
     background: none; -webkit-backdrop-filter: none; backdrop-filter: none; border: 0; box-shadow: none; padding: revert;
 }
+
+/* Choix « type de demande » et autres cases-boutons : rectangles arrondis, pas des pastilles */
+html[data-website-id="1"] #wrapwrap .btn-check + .btn,
+html[data-website-id="1"] #wrapwrap label.btn { border-radius: 16px !important; }
