@@ -17,11 +17,16 @@ identification du fournisseur par le libelle, case « A reclamer » enregistree,
 formulaire de transaction et boutons d'ouverture (transaction, factures,
 creation de facture).
 
+v7 : une transaction ne sort du rapport que lorsqu'elle est rapprochee ou
+« sans facture attendue ». Candidates limitees aux factures proches en date et
+au fournisseur identifie ; une facture deja lettree avec une autre transaction
+ne compte plus comme « deja soldee ». Filtre par defaut « A traiter ».
+
 Menu : Comptabilite > Fournisseurs > Factures manquantes
 """,
     'author': 'Lolirine SRL',
     'category': 'Accounting',
-    'version': '19.0.6.0.0',
+    'version': '19.0.7.0.0',
     'license': 'LGPL-3',
     'depends': ['account'],
     'data': [

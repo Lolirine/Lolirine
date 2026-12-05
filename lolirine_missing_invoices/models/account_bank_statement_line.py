@@ -25,6 +25,12 @@ DEFAULT_FEE_TOLERANCE = 1.00
 # Fenetre pour reconnaitre une facture deja soldee du meme fournisseur.
 INVOICED_WINDOW_DAYS = 40
 
+# Fenetre de dates admise entre la facture et la transaction pour proposer une
+# candidate (hors reference retrouvee dans le libelle) : une facture de decembre
+# ne peut pas justifier un prelevement de juin.
+CANDIDATE_DAYS_BEFORE = 75   # facture anterieure a la transaction
+CANDIDATE_DAYS_AFTER = 45    # facture posterieure (prelevement anticipe)
+
 # Le nom du marchand est cherche uniquement AVANT ces mots du libelle CBC :
 # la suite (« Carte de debit Business CBC », « Mastercard »...) est generique.
 LABEL_CUT = re.compile(r'\b(PAIEMENT|DOMICILIATION|VIREMENT|RETRAIT)\b')
@@ -229,6 +235,32 @@ class AccountBankStatementLine(models.Model):
                     moves |= other.move_id
         return moves
 
+    @api.model
+    def _x_paying_statement_lines(self, move):
+        """Lignes bancaires lettrees avec la facture (directement ou via un
+        paiement rapproche)."""
+        StLine = self.env['account.bank.statement.line']
+        result = StLine
+        terms = move.line_ids.filtered(
+            lambda l: l.account_id.account_type in ('asset_receivable',
+                                                    'liability_payable'))
+        for aml in terms:
+            for part in (aml.matched_debit_ids | aml.matched_credit_ids):
+                other = part.debit_move_id if part.debit_move_id != aml \
+                    else part.credit_move_id
+                pay_move = other.move_id
+                if pay_move.statement_line_id:
+                    result |= pay_move.statement_line_id
+                    continue
+                # Paiement (account.payment) lui-meme rapproche avec la banque
+                for pl in pay_move.line_ids:
+                    for p2 in (pl.matched_debit_ids | pl.matched_credit_ids):
+                        o2 = p2.debit_move_id if p2.debit_move_id != pl \
+                            else p2.credit_move_id
+                        if o2.move_id.statement_line_id:
+                            result |= o2.move_id.statement_line_id
+        return result
+
     def _x_target_amount(self):
         """Montant restant a rapprocher (une partie peut deja etre lettree,
         ex. frais carte CBC impute sur la facture CBC)."""
@@ -265,6 +297,8 @@ class AccountBankStatementLine(models.Model):
         open_moves, all_moves = self._get_matching_pools()
         names = self._x_get_name_index(all_moves)
         tolerance = self._x_fee_tolerance()
+
+        consumed = {}  # {facture: lignes bancaires qui la soldent}
 
         move_refs = {
             m.id: {_digits(m.name), _digits(m.ref), _digits(m.payment_reference)} - {''}
@@ -315,20 +349,32 @@ class AccountBankStatementLine(models.Model):
             def _of_ident(m, _idents=idents):
                 return bool(_idents) and m.partner_id.commercial_partner_id in _idents
 
-            pool_open = open_moves.filtered(_same_scope)
+            def _in_window(m, _line=line):
+                if not m.invoice_date or not _line.date:
+                    return True
+                return (_line.date - relativedelta(days=CANDIDATE_DAYS_BEFORE)
+                        <= m.invoice_date
+                        <= _line.date + relativedelta(days=CANDIDATE_DAYS_AFTER))
+
+            scoped_open = open_moves.filtered(_same_scope)
 
             # a) Reference / communication structuree dans le libelle
-            ref_open = pool_open.filtered(_ref_hit)
+            #    (preuve forte : aucune contrainte de date)
+            ref_open = scoped_open.filtered(_ref_hit)
 
-            # b) Montant residuel exact
+            # Les autres criteres ne retiennent que des factures proches en date.
+            pool_open = scoped_open.filtered(_in_window)
+
+            # b) Montant residuel exact. Si le fournisseur est identifie, seules
+            #    ses factures comptent : un meme montant chez un autre
+            #    fournisseur n'est pas une candidate (ex. 20 EUR Mammouth /
+            #    20 EUR OpenAI).
             amount_open = pool_open.filtered(
                 lambda m: float_compare(abs(m.amount_residual_signed), target,
                                         precision_digits=2) == 0
             )
             if idents:
-                narrowed = amount_open.filtered(_of_ident)
-                if narrowed:
-                    amount_open = narrowed
+                amount_open = amount_open.filtered(_of_ident)
 
             # c) Fournisseur identifie + montant total (facture partiellement payee)
             partner_total = pool_open.filtered(
@@ -355,7 +401,17 @@ class AccountBankStatementLine(models.Model):
                 continue
 
             # 3) La facture existe mais est deja soldee : pas un manquant.
-            already = all_moves.filtered(lambda m: _same_scope(m) and _ref_hit(m))
+            #    Une facture deja lettree avec UNE AUTRE transaction bancaire ne
+            #    justifie pas celle-ci (ex. abonnement Apple mensuel de 12 EUR :
+            #    la facture d'aout paie le debit d'aout, pas celui de septembre).
+            def _free_for(m, _line=line):
+                others = consumed.get(m.id)
+                if others is None:
+                    others = consumed[m.id] = self._x_paying_statement_lines(m)
+                return not (others - _line)
+
+            already = all_moves.filtered(
+                lambda m: _same_scope(m) and _ref_hit(m) and _free_for(m))
             if not already and idents and line.date:
                 window = relativedelta(days=INVOICED_WINDOW_DAYS)
                 already = all_moves.filtered(
@@ -364,6 +420,7 @@ class AccountBankStatementLine(models.Model):
                     and m.invoice_date
                     and line.date - window <= m.invoice_date <= line.date + window
                     and -0.005 <= target - abs(m.amount_total) <= tolerance
+                    and _free_for(m)
                 )
             if already:
                 line.x_matched_move_ids = already

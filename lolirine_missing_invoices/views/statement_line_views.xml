@@ -128,6 +128,8 @@
                 <filter name="filter_priority" string="Fournisseur à facture attendue"
                         domain="[('x_invoice_priority', '=', True)]"/>
                 <separator/>
+                <filter name="filter_todo" string="À traiter (non justifiées)"
+                        domain="[('x_invoice_status', 'in', ['missing', 'found', 'invoiced'])]"/>
                 <filter name="filter_missing" string="Factures manquantes"
                         domain="[('x_invoice_status', '=', 'missing')]"/>
                 <filter name="filter_found" string="Facture candidate trouvée"
@@ -171,7 +173,7 @@
             (0, 0, {'view_mode': 'form', 'view_id': ref('view_missing_invoice_lines_form')})]"/>
         <field name="search_view_id" ref="view_missing_invoice_lines_search"/>
         <field name="domain">[('state', '=', 'posted')]</field>
-        <field name="context">{'search_default_filter_missing': 1, 'search_default_filter_out': 1}</field>
+        <field name="context">{'search_default_filter_todo': 1, 'search_default_filter_out': 1}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">
                 Aucune facture manquante !

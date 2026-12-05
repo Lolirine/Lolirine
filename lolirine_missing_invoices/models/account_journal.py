@@ -26,7 +26,8 @@ class AccountJournal(models.Model):
                     ('amount', '<', 0),
                     ('date', '>=', floor),
                 ])
-                missing = lines.filtered(lambda l: l.x_invoice_status == 'missing')
+                missing = lines.filtered(
+                    lambda l: l.x_invoice_status in ('missing', 'found', 'invoiced'))
                 dashboard_data[journal.id]['lolirine_missing_invoice_count'] = len(missing)
             except Exception:
                 _logger.exception("Compteur factures manquantes, journal %s", journal.id)
