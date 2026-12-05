@@ -51,6 +51,18 @@ def _digits(text):
     return re.sub(r'\D', '', text or '')
 
 
+def _digit_tokens(text):
+    """Groupes de chiffres du libelle, pris separement (une date, un numero de
+    carte et une reference ne doivent pas se coller en une seule chaine qui
+    « contiendrait » n'importe quelle reference). Les communications
+    structurees 123/4567/89012 sont recomposees."""
+    text = text or ''
+    tokens = set(re.findall(r'\d+', text))
+    for a, b, c in re.findall(r'(\d{3})\D{0,3}(\d{4})\D{0,3}(\d{5})', text):
+        tokens.add(a + b + c)
+    return tokens
+
+
 def _words(text):
     return [w for w in re.split(r'[^A-Z0-9]+', (text or '').upper()) if w]
 
@@ -335,16 +347,19 @@ class AccountBankStatementLine(models.Model):
                 move_types = ('out_invoice', 'in_refund', 'out_receipt')
 
             target = line._x_target_amount()
-            line_digits = _digits(line.payment_ref)
+            line_tokens = _digit_tokens(line.payment_ref)
 
             def _same_scope(m, _types=move_types, _line=line):
                 return m.move_type in _types and m.company_id == _line.company_id
 
-            def _ref_hit(m, _digits_=line_digits):
-                return bool(_digits_) and any(
-                    r and len(r) >= 5 and r in _digits_
-                    for r in move_refs.get(m.id, ())
-                )
+            def _ref_hit(m, _tokens=line_tokens):
+                for r in move_refs.get(m.id, ()):
+                    if not r or len(r) < 5:
+                        continue
+                    for tok in _tokens:
+                        if r == tok or (len(r) >= 6 and r in tok):
+                            return True
+                return False
 
             def _of_ident(m, _idents=idents):
                 return bool(_idents) and m.partner_id.commercial_partner_id in _idents
@@ -411,12 +426,13 @@ class AccountBankStatementLine(models.Model):
                 return not (others - _line)
 
             already = all_moves.filtered(
-                lambda m: _same_scope(m) and _ref_hit(m) and _free_for(m))
+                lambda m: _same_scope(m) and m.payment_state != 'reversed'
+                and _ref_hit(m) and _free_for(m))
             if not already and idents and line.date:
                 window = relativedelta(days=INVOICED_WINDOW_DAYS)
                 already = all_moves.filtered(
                     lambda m: _same_scope(m) and _of_ident(m)
-                    and m.payment_state in ('paid', 'reversed')
+                    and m.payment_state == 'paid'
                     and m.invoice_date
                     and line.date - window <= m.invoice_date <= line.date + window
                     and -0.005 <= target - abs(m.amount_total) <= tolerance
