@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <template id="report_bon_retrait_document">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-set="nl" t-value="(doc.partner_id.lang or '').startswith('nl')"/>
+                <div class="article o_report_layout_standard" t-att-data-oe-model="doc._name" t-att-data-oe-id="doc.id">
+                    <t t-call="lolirine_pool_dropship.pool_document_layout">
+                        <h1 style="color: #0078D4; font-size: 26px; margin: 0;">
+                            Bon de retrait<t t-if="nl"> / Afhaalbon</t>
+                        </h1>
+                        <h2 style="color: #0078D4; font-size: 18px; margin: 4px 0 18px 0;">
+                            Commande <t t-out="doc.name"/>
+                        </h2>
+
+                        <table class="table table-sm" style="font-size: 13px;">
+                            <tr>
+                                <td style="width: 32%;"><strong>Client<t t-if="nl"> / Klant</t></strong></td>
+                                <td>
+                                    <t t-out="doc.partner_id.name"/>
+                                    <t t-if="doc.partner_id.phone"> – <t t-out="doc.partner_id.phone"/></t>
+                                    <t t-if="doc.partner_id.email"> – <t t-out="doc.partner_id.email"/></t>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>Date de commande<t t-if="nl"> / Besteldatum</t></strong></td>
+                                <td><t t-out="doc.date_order.strftime('%d/%m/%Y')"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Lieu de retrait<t t-if="nl"> / Afhaalplaats</t></strong></td>
+                                <td>Lolirine Pool Store – Drève Boninas 2, 5021 Boninne (Namur)</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Paiement<t t-if="nl"> / Betaling</t></strong></td>
+                                <td>
+                                    <t t-if="doc._lolirine_retrait_paye()">Commande réglée<t t-if="nl"> / Bestelling betaald</t></t>
+                                    <t t-else="">Reste à payer<t t-if="nl"> / Nog te betalen</t> :
+                                        <t t-out="doc.amount_total" t-options="{'widget': 'monetary', 'display_currency': doc.currency_id}"/>
+                                    </t>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <h3 style="font-size: 15px; color: #0078D4; margin-top: 14px;">
+                            Marchandise remise<t t-if="nl"> / Afgehaalde goederen</t>
+                        </h3>
+                        <table class="table table-sm" style="font-size: 12px;">
+                            <thead>
+                                <tr style="background: #0078D4; color: white;">
+                                    <th>Article<t t-if="nl"> / Artikel</t></th>
+                                    <th class="text-center" style="width: 12%;">Qté<t t-if="nl"> / Aantal</t></th>
+                                    <th class="text-center" style="width: 14%;">Contrôlé<t t-if="nl"> / Gecontroleerd</t></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="doc._lolirine_lignes_retrait()" t-as="l">
+                                    <td><t t-out="l.name"/></td>
+                                    <td class="text-center"><t t-out="'%g' % l.product_uom_qty"/></td>
+                                    <td class="text-center">☐</td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <div style="margin-top: 14px; padding: 10px 12px; border: 2px solid #0078D4; border-radius: 6px; font-size: 13px;">
+                            Le client reconnaît avoir reçu la marchandise ci-dessus, complète, en bon état et conforme à sa commande.
+                            <t t-if="nl">
+                                <br/><em>De klant bevestigt de bovenstaande goederen volledig, in goede staat en conform zijn bestelling ontvangen te hebben.</em>
+                            </t>
+                        </div>
+
+                        <div class="row mt-4" style="font-size: 13px;">
+                            <div class="col-6">
+                                <p><strong>Pour Lolirine Pool Store</strong></p>
+                                <p>Rodney Feron</p>
+                            </div>
+                            <div class="col-6">
+                                <p><strong>Le client<t t-if="nl"> / De klant</t></strong></p>
+                                <t t-if="doc.retrait_signature">
+                                    <img t-att-src="image_data_uri(doc.retrait_signature)" style="max-height: 80px; max-width: 240px;"/>
+                                    <p style="font-size: 11px; margin: 0;">
+                                        <t t-out="doc.retrait_signe_par or doc.partner_id.name"/>
+                                        <t t-if="doc.retrait_date"> — <t t-out="doc.retrait_date" t-options="{'widget': 'datetime', 'format': 'dd/MM/yyyy HH:mm'}"/></t>
+                                    </p>
+                                </t>
+                                <t t-else="">
+                                    <p style="margin-top: 14px;">Nom<t t-if="nl"> / Naam</t> : ..............................................</p>
+                                    <p>Date<t t-if="nl"> / Datum</t> : ...... / ...... / ............</p>
+                                    <p style="margin-top: 40px; border-top: 1px solid #999; padding-top: 5px;">
+                                        Signature<t t-if="nl"> / Handtekening</t>
+                                    </p>
+                                </t>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+            </t>
+        </t>
+    </template>
+
+    <record id="action_report_bon_retrait" model="ir.actions.report">
+        <field name="name">Bon de retrait (signature client)</field>
+        <field name="model">sale.order</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">lolirine_pool_alerte_commande.report_bon_retrait_document</field>
+        <field name="report_file">lolirine_pool_alerte_commande.report_bon_retrait_document</field>
+        <field name="print_report_name">'Bon_de_retrait_%s' % (object.name or '').replace('/', '_')</field>
+        <field name="binding_model_id" ref="sale.model_sale_order"/>
+        <field name="binding_type">report</field>
+    </record>
+
+</odoo>

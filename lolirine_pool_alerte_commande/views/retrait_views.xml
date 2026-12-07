@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_order_form_retrait" model="ir.ui.view">
+        <field name="name">sale.order.form.lolirine.retrait</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_imprimer_bon_retrait" type="object" string="📦 Bon de retrait"
+                        invisible="not lolirine_est_retrait or state != 'sale'"/>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="📦 Retrait" name="lolirine_retrait" invisible="not lolirine_est_retrait">
+                    <field name="lolirine_est_retrait" invisible="1"/>
+                    <group>
+                        <group>
+                            <field name="retrait_signe_par" placeholder="Nom de la personne qui retire"
+                                   readonly="retrait_date"/>
+                            <field name="retrait_date"/>
+                        </group>
+                        <group>
+                            <field name="retrait_signature" widget="signature"
+                                   options="{'full_name': 'retrait_signe_par'}" readonly="retrait_date"/>
+                        </group>
+                    </group>
+                    <div>
+                        <button name="action_valider_retrait" type="object" string="✍️ Valider le retrait"
+                                class="btn-primary" invisible="retrait_date"/>
+                        <button name="action_imprimer_bon_retrait" type="object" string="Imprimer le bon"
+                                class="btn-secondary ms-2"/>
+                        <button name="action_annuler_retrait" type="object" string="Annuler le retrait"
+                                class="btn-link ms-2" invisible="not retrait_date"
+                                confirm="Effacer la signature et la date du retrait ?"/>
+                    </div>
+                    <p class="text-muted mt-2">
+                        Faites signer le client sur la tablette ou le téléphone (application Odoo), puis validez :
+                        le bon de retrait signé est joint au fil de la commande. Le bon peut aussi être imprimé vierge
+                        pour une signature sur papier.
+                    </p>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>
