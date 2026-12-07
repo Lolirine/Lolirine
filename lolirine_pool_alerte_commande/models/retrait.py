@@ -53,7 +53,14 @@ class SaleOrder(models.Model):
         return bool(factures) and all(f.payment_state in ('paid', 'in_payment') for f in factures)
 
     def action_imprimer_bon_retrait(self):
-        return self.env.ref(RAPPORT_RETRAIT).report_action(self)
+        """Ouvre le bon dans un nouvel onglet pour vérification (impression ou
+        téléchargement ensuite depuis la visionneuse PDF du navigateur)."""
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_url',
+            'url': '/report/pdf/lolirine_pool_alerte_commande.report_bon_retrait_document/%s' % self.id,
+            'target': 'new',
+        }
 
     def action_valider_retrait(self):
         for order in self:
