@@ -1,6 +1,6 @@
 {
     'name': 'Lolirine Pool – Buy Panel',
-    'version': '19.0.1.13.3',
+    'version': '19.0.1.13.4',
     'category': 'Lolirine',
     'summary': 'Panneau produit enrichi (style Amazon+) pour le Pool Store',
     'author': 'Lolirine',
@@ -26,6 +26,7 @@
         'web.assets_frontend': [
             'lolirine_pool_buypanel/static/src/css/buypanel.css',
             'lolirine_pool_buypanel/static/src/js/buypanel.js',
+            'lolirine_pool_buypanel/static/src/js/avis_invite.js',
             'lolirine_pool_buypanel/static/src/css/lolirine_glass.css',
             'lolirine_pool_buypanel/static/src/css/trust_bar.css',
             'lolirine_pool_buypanel/static/src/css/calculateur.css',
