@@ -44,7 +44,7 @@ SITE = 6
 URL_LOTS = 'https://api.anthropic.com/v1/messages/batches'
 CHAMPS_HTML = ['description_ecommerce', 'website_description', 'x_specs_techniques',
                'x_contenu_colis', 'x_conseils', 'x_faq']
-LANGUES = {'nl': 'nl_NL', 'en': 'en_GB'}
+LANGUES = {'nl': 'nl_BE', 'en': 'en_GB'}
 META_AUTO = re.compile(r'Lolirine Pool Store\.\s*$')
 
 CONSIGNES = """Tu es traducteur et rédacteur web pour Lolirine Pool Store (lolirinepoolstore.be), \
@@ -217,7 +217,7 @@ class LolirineTradLot(models.Model):
     def _charge(self, tmpl):
         """Contenu JSON envoyé à Claude pour une fiche, + termes déjà connus."""
         fr = tmpl.with_context(lang='fr_BE')
-        nl = tmpl.with_context(lang='nl_NL')
+        nl = tmpl.with_context(lang='nl_BE')
         termes = self._termes_manquants(fr)
         tous = list(dict.fromkeys(t for lst in termes.values() for t in lst))
         connus = self.env['lolirine.trad.memoire'].sudo().chercher(tous)
@@ -370,7 +370,7 @@ class LolirineTradLot(models.Model):
         if not tmpl.exists():
             return 0
         fr = tmpl.with_context(lang='fr_BE')
-        nl_rec = tmpl.with_context(lang='nl_NL')
+        nl_rec = tmpl.with_context(lang='nl_BE')
         en_rec = tmpl.with_context(lang='en_GB')
         d_fr, d_nl, d_en = d.get('fr') or {}, d.get('nl') or {}, d.get('en') or {}
 
@@ -397,11 +397,11 @@ class LolirineTradLot(models.Model):
         for champ, termes in charge_termes.items():
             lst, _ctx = fr.get_field_translations(champ, langs=list(LANGUES.values()))
             actuel = {(t['lang'], t['source']): t['value'] for t in lst}
-            maj = {'nl_NL': {}, 'en_GB': {}}
+            maj = {'nl_BE': {}, 'en_GB': {}}
             for src in termes:
                 if src not in dispo:
                     continue
-                for i, lang in enumerate(('nl_NL', 'en_GB')):
+                for i, lang in enumerate(('nl_BE', 'en_GB')):
                     v = actuel.get((lang, src))
                     if not v or v == src:
                         maj[lang][src] = dispo[src][i]
@@ -412,7 +412,7 @@ class LolirineTradLot(models.Model):
                 # champ traduit « en bloc » : le texte complet est l'unique terme
                 maj = {lang: next(iter(termes_lang.values())) for lang, termes_lang in maj.items()}
             fr.update_field_translations(champ, maj)
-            n_termes += 1 if not callable(fr._fields[champ].translate) else len(maj.get('nl_NL', {}))
+            n_termes += 1 if not callable(fr._fields[champ].translate) else len(maj.get('nl_BE', {}))
 
         # 2. nom et description courte (jamais par-dessus une traduction existante)
         for champ, cle in (('name', 'nom'), ('description_sale', 'description_courte')):
@@ -421,7 +421,7 @@ class LolirineTradLot(models.Model):
                 continue
             maj = {}
             if d_nl.get(cle) and (not nl_rec[champ] or nl_rec[champ] == src):
-                maj['nl_NL'] = d_nl[cle].strip()
+                maj['nl_BE'] = d_nl[cle].strip()
             if d_en.get(cle) and (not en_rec[champ] or en_rec[champ] == src):
                 maj['en_GB'] = d_en[cle].strip()
             if maj:
@@ -432,7 +432,7 @@ class LolirineTradLot(models.Model):
             t_fr = d_fr['meta_title'].strip()
             fr.update_field_translations('website_meta_title', {
                 'en_US': t_fr, 'fr_BE': t_fr,
-                'nl_NL': (d_nl.get('meta_title') or t_fr).strip(),
+                'nl_BE': (d_nl.get('meta_title') or t_fr).strip(),
                 'en_GB': (d_en.get('meta_title') or t_fr).strip(),
             })
 
@@ -442,13 +442,13 @@ class LolirineTradLot(models.Model):
             m_fr = d_fr['meta_description'].strip()
             fr.update_field_translations('website_meta_description', {
                 'en_US': m_fr, 'fr_BE': m_fr,
-                'nl_NL': (d_nl.get('meta_description') or m_fr).strip(),
+                'nl_BE': (d_nl.get('meta_description') or m_fr).strip(),
                 'en_GB': (d_en.get('meta_description') or m_fr).strip(),
             })
         elif meta:
             maj = {}
             if d_nl.get('meta_description') and nl_rec.website_meta_description in (False, '', meta):
-                maj['nl_NL'] = d_nl['meta_description'].strip()
+                maj['nl_BE'] = d_nl['meta_description'].strip()
             if d_en.get('meta_description') and en_rec.website_meta_description in (False, '', meta):
                 maj['en_GB'] = d_en['meta_description'].strip()
             if maj:
