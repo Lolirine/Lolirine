@@ -6,6 +6,7 @@
         <field name="arch" type="xml">
             <list create="false">
                 <field name="create_date" string="Envoyé le"/>
+                <field name="type"/>
                 <field name="name"/>
                 <field name="state" widget="badge" decoration-info="state == 'en_cours'"
                        decoration-success="state == 'termine'" decoration-danger="state == 'erreur'"/>
@@ -32,6 +33,8 @@
                 <field name="meta_title_nl" optional="hide"/>
                 <field name="meta_description_fr" optional="hide"/>
                 <field name="termes"/>
+                <field name="nom_source" optional="hide"/>
+                <field name="nom_lot_id" optional="hide"/>
                 <field name="essais" optional="hide"/>
                 <field name="erreur" optional="hide"/>
                 <field name="lot_id" optional="hide"/>
@@ -49,6 +52,31 @@
                 <filter name="faites" string="Traduites" domain="[('state', '=', 'fait')]"/>
             </search>
         </field>
+    </record>
+
+    <record id="view_lolirine_trad_valeur_list" model="ir.ui.view">
+        <field name="name">lolirine.trad.valeur.list</field>
+        <field name="model">lolirine.trad.valeur</field>
+        <field name="arch" type="xml">
+            <list create="false">
+                <field name="write_date" string="Mis à jour"/>
+                <field name="attribute_id"/>
+                <field name="source"/>
+                <field name="nl"/>
+                <field name="en"/>
+                <field name="state" widget="badge" decoration-info="state == 'envoye'"
+                       decoration-success="state == 'fait'" decoration-danger="state == 'erreur'"/>
+                <field name="essais" optional="hide"/>
+                <field name="erreur" optional="hide"/>
+                <field name="lot_id" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_lolirine_trad_valeur" model="ir.actions.act_window">
+        <field name="name">Traduction des valeurs d'attribut : suivi</field>
+        <field name="res_model">lolirine.trad.valeur</field>
+        <field name="view_mode">list</field>
     </record>
 
     <record id="action_lolirine_trad_lot" model="ir.actions.act_window">
@@ -69,4 +97,6 @@
               action="action_lolirine_trad_lot" sequence="10"/>
     <menuitem id="menu_lolirine_trad_fiche" name="Suivi par fiche" parent="menu_lolirine_trad_racine"
               action="action_lolirine_trad_fiche" sequence="20"/>
+    <menuitem id="menu_lolirine_trad_valeur" name="Suivi par valeur d'attribut" parent="menu_lolirine_trad_racine"
+              action="action_lolirine_trad_valeur" sequence="30"/>
 </odoo>

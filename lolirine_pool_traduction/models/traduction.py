@@ -248,7 +248,7 @@ class LolirineTradLot(models.Model):
     def _cron_soumettre(self):
         if self._param('actif') != 'True':
             return
-        if self.search_count([('state', '=', 'en_cours')]):
+        if self.search_count([('state', '=', 'en_cours'), ('type', 'in', ('fiches', False))]):
             return
         limite = int(self._param('lot_max', '20') or 20)
         modele = self._param('modele') or self._param_ia('model') or 'claude-sonnet-5-5'
@@ -310,6 +310,8 @@ class LolirineTradLot(models.Model):
 
     def _recuperer(self):
         self.ensure_one()
+        if self.type in ('valeurs', 'noms'):
+            return self._recuperer_plus()
         entetes = self._entetes()
         rep = requests.get('%s/%s' % (URL_LOTS, self.name), headers=entetes, timeout=60)
         rep.raise_for_status()
@@ -455,6 +457,7 @@ class LolirineTradLot(models.Model):
                 fr.update_field_translations('website_meta_description', maj)
 
         suivi.write({
+            'nom_source': fr.name,          # nom français traduit : sert à repérer un renommage ultérieur
             'meta_title_fr': (d_fr.get('meta_title') or '')[:255],
             'meta_title_nl': (d_nl.get('meta_title') or '')[:255],
             'meta_description_fr': d_fr.get('meta_description') or '',

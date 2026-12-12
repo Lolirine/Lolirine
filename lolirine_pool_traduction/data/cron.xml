@@ -20,4 +20,24 @@
         <field name="interval_type">minutes</field>
         <field name="active" eval="True"/>
     </record>
+    <!-- Ne font rien tant que les paramètres lolirine_pool_traduction.valeurs_actif
+         et lolirine_pool_traduction.noms_actif ne valent pas « True ». -->
+    <record id="cron_trad_soumettre_valeurs" model="ir.cron">
+        <field name="name">Pool Store : traduction des valeurs d'attribut — envoyer un lot</field>
+        <field name="model_id" ref="model_lolirine_trad_lot"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_soumettre_valeurs()</field>
+        <field name="interval_number">30</field>
+        <field name="interval_type">minutes</field>
+        <field name="active" eval="True"/>
+    </record>
+    <record id="cron_trad_soumettre_noms" model="ir.cron">
+        <field name="name">Pool Store : traduction des fiches — réviser les noms périmés</field>
+        <field name="model_id" ref="model_lolirine_trad_lot"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_soumettre_noms()</field>
+        <field name="interval_number">30</field>
+        <field name="interval_type">minutes</field>
+        <field name="active" eval="True"/>
+    </record>
 </odoo>
