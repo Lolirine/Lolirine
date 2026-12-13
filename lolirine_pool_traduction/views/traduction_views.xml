@@ -79,6 +79,30 @@
         <field name="view_mode">list</field>
     </record>
 
+    <record id="view_lolirine_trad_texte_list" model="ir.ui.view">
+        <field name="name">lolirine.trad.texte.list</field>
+        <field name="model">lolirine.trad.texte</field>
+        <field name="arch" type="xml">
+            <list create="false">
+                <field name="write_date" string="Mis à jour"/>
+                <field name="modele"/>
+                <field name="res_id" optional="hide"/>
+                <field name="nom"/>
+                <field name="state" widget="badge" decoration-info="state == 'envoye'"
+                       decoration-success="state == 'fait'" decoration-danger="state == 'erreur'"/>
+                <field name="essais" optional="hide"/>
+                <field name="erreur"/>
+                <field name="lot_id" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_lolirine_trad_texte" model="ir.actions.act_window">
+        <field name="name">Traduction des titres et descriptions Google : suivi</field>
+        <field name="res_model">lolirine.trad.texte</field>
+        <field name="view_mode">list</field>
+    </record>
+
     <record id="action_lolirine_trad_lot" model="ir.actions.act_window">
         <field name="name">Traduction des fiches : lots</field>
         <field name="res_model">lolirine.trad.lot</field>
@@ -99,4 +123,6 @@
               action="action_lolirine_trad_fiche" sequence="20"/>
     <menuitem id="menu_lolirine_trad_valeur" name="Suivi par valeur d'attribut" parent="menu_lolirine_trad_racine"
               action="action_lolirine_trad_valeur" sequence="30"/>
+    <menuitem id="menu_lolirine_trad_texte" name="Suivi des titres Google" parent="menu_lolirine_trad_racine"
+              action="action_lolirine_trad_texte" sequence="40"/>
 </odoo>

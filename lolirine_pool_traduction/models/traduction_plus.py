@@ -139,7 +139,7 @@ class LolirineTradLotPlus(models.Model):
         for k, paquet in enumerate(paquets):
             cid = '%s-%d' % (type_lot, k)
             contenu[cid] = paquet
-            charge = {cle_liste: [dict({c: v for c, v in el.items() if c not in ('ids', 'suivi')}, i=i)
+            charge = {cle_liste: [dict({c: v for c, v in el.items() if c not in ('ids', 'suivi', 'modele', 'emp')}, i=i)
                                   for i, el in enumerate(paquet)]}
             requetes.append({
                 'custom_id': cid,
@@ -327,7 +327,7 @@ class LolirineTradLotPlus(models.Model):
         res = requests.get(info['results_url'], headers=entetes, timeout=300)
         res.raise_for_status()
         contenu = json.loads(self.contenu or '{}')
-        appliquer = self._appliquer_valeurs if self.type == 'valeurs' else self._appliquer_noms
+        appliquer = getattr(self, '_appliquer_%s' % self.type)
         ok = ko = t_in = t_out = 0
         for ligne in res.text.splitlines():
             if not ligne.strip():

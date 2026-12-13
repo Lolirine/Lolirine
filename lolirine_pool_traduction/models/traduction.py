@@ -310,7 +310,7 @@ class LolirineTradLot(models.Model):
 
     def _recuperer(self):
         self.ensure_one()
-        if self.type in ('valeurs', 'noms'):
+        if self.type and self.type != 'fiches':
             return self._recuperer_plus()
         entetes = self._entetes()
         rep = requests.get('%s/%s' % (URL_LOTS, self.name), headers=entetes, timeout=60)

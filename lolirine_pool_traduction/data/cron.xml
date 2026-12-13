@@ -40,4 +40,14 @@
         <field name="interval_type">minutes</field>
         <field name="active" eval="True"/>
     </record>
+    <!-- Ne fait rien tant que le paramètre lolirine_pool_traduction.seo_actif ne vaut pas « True ». -->
+    <record id="cron_trad_soumettre_seo" model="ir.cron">
+        <field name="name">Pool Store : traduction des titres Google, menus et textes de catégorie</field>
+        <field name="model_id" ref="model_lolirine_trad_lot"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_soumettre_seo()</field>
+        <field name="interval_number">30</field>
+        <field name="interval_type">minutes</field>
+        <field name="active" eval="True"/>
+    </record>
 </odoo>
