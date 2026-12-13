@@ -35,7 +35,7 @@ from .traduction_plus import GLOSSAIRE
 
 _logger = logging.getLogger(__name__)
 
-PAQUET_SEO = 25
+PAQUET_SEO = 8          # petits paquets : à 20 éléments, la réponse du premier essai a dépassé la limite de longueur
 PAQUET_TERMES = 40
 CHAMPS_SEO = ('website_meta_title', 'website_meta_description')
 CHAMPS_TERMES = (
@@ -56,8 +56,10 @@ Règles :
 garde ce suffixe tel quel. La partie avant le suffixe sert aussi de grand titre de la page : elle doit se lire \
 naturellement, avec les mots qu'un client tape dans Google dans cette langue (zwembad, warmtepomp, zwembadrobot… ; \
 pool, heat pump, pool robot…).
-- Description : 140 à 155 caractères, même contenu que le français (produits, avantage, livraison ou conseil). \
-N'ajoute aucune promesse, aucun prix ni aucune information absente du français.
+- Description : environ 150 caractères, 160 au maximum, même contenu que le français (produits, avantage, \
+livraison ou conseil). N'ajoute aucune promesse, aucun prix ni aucune information absente du français.
+- Écris directement le résultat final : aucun raisonnement, aucun comptage de caractères, aucun brouillon, aucune \
+variante, aucun commentaire.
 - Ne traduis jamais : marques, noms de gammes et de modèles, références, nombres, unités.
 - HT = excl. btw / excl. VAT ; TVAC/TTC = incl. btw / incl. VAT.
 - Si « titre » ou « description » est vide dans l'entrée, renvoie "" pour ce champ.
@@ -137,8 +139,10 @@ class LolirineTradLotSeo(models.Model):
                 continue
             emp = _empreinte(titre + '\n' + meta)
             s = suivis.get((rec._name, rec.id))
-            if s and s.empreinte == emp and (s.state in ('envoye', 'fait') or s.essais >= 3):
-                continue
+            if s and s.empreinte == emp and (
+                    s.state == 'fait' or s.essais >= 3
+                    or (s.state == 'envoye' and s.lot_id.state == 'en_cours')):
+                continue                                   # « envoyé » dans un lot terminé = resté sans réponse : repris
             if not s:
                 deja = all(rec.with_context(lang=lang)[c] and rec.with_context(lang=lang)[c] != fr[c]
                            for lang in LANGUES.values() for c in CHAMPS_SEO if fr[c])
@@ -170,6 +174,13 @@ class LolirineTradLotSeo(models.Model):
             else:
                 Suivi.create(dict(vals, modele=el['modele'], res_id=el['ids'][0], essais=1))
         _logger.info("Traduction : lot %s envoyé (%d titres/descriptions Google)", lot.name, len(elements))
+
+    def _echec_seo(self, elements, raison):
+        Suivi = self.env['lolirine.trad.texte'].sudo()
+        for el in elements:
+            Suivi.search([('modele', '=', el['modele']), ('res_id', '=', el['ids'][0])], limit=1).write(
+                {'state': 'erreur', 'erreur': raison[:250]})
+        return len(elements)
 
     def _appliquer_seo(self, elements, par_i):
         Suivi = self.env['lolirine.trad.texte'].sudo()

@@ -335,11 +335,9 @@ class LolirineTradLotPlus(models.Model):
             r = json.loads(ligne)
             elements = contenu.get(r.get('custom_id')) or []
             resultat = r.get('result') or {}
+            echec = getattr(self, '_echec_%s' % self.type, None)
             if resultat.get('type') != 'succeeded':
-                if self.type == 'valeurs':
-                    ko += self._echec_valeurs(elements, json.dumps(resultat))
-                else:
-                    ko += len(elements)
+                ko += echec(elements, json.dumps(resultat)) if echec else len(elements)
                 self.env.cr.commit()
                 continue
             message = resultat['message']
@@ -358,10 +356,10 @@ class LolirineTradLotPlus(models.Model):
                 _logger.exception("Traduction : paquet %s du lot %s non appliqué", r.get('custom_id'), self.name)
                 self.env.cr.rollback()
                 self.env.invalidate_all()
-                if self.type == 'valeurs':
-                    ko += self._echec_valeurs(elements, str(e))
-                else:
-                    ko += len(elements)
+                ko += echec(elements, str(e)) if echec else len(elements)
+                # trace pour le diagnostic : motif d'arrêt de la réponse et début du texte reçu
+                self.note = ('%s\n%s : %s | arrêt : %s | %s' % (
+                    self.note or '', r.get('custom_id'), e, message.get('stop_reason'), texte[:400]))[-3000:]
             self.env.cr.commit()
         self.write({'state': 'termine', 'nb_ok': ok, 'nb_erreurs': ko,
                     'tokens_entree': t_in, 'tokens_sortie': t_out})
