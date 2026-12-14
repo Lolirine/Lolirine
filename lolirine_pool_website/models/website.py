@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 from odoo import models, fields, api
+from odoo.http import request
 
 
 class Website(models.Model):
@@ -37,6 +38,18 @@ class Website(models.Model):
                 continue
             vus.add(loc)
             yield page
+
+    def _search_with_fuzzy(self, search_type, search, limit, order, options):
+        """Pas de recherche « mot approchant » pour un visiteur non connecté
+        qui n'a encore vu aucune page du site (robots, pour la plupart) :
+        c'est la partie la plus lourde d'une recherche sans résultat."""
+        try:
+            if (request and request.env.user._is_public()
+                    and not request.httprequest.cookies.get('frontend_lang')):
+                options = dict(options or {}, allowFuzzy=False)
+        except Exception:
+            pass
+        return super()._search_with_fuzzy(search_type, search, limit, order, options)
 
     def _get_pool_categories(self):
         """Retourne les catégories piscine publiées"""
