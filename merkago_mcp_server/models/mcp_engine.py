@@ -232,6 +232,37 @@ class MerkagoMcpEngine(models.AbstractModel):
                 "description": "Show current user and allowed companies for this token.",
                 "inputSchema": {"type": "object", "properties": {}},
             },
+            # [Lolirine] lettrage : deux outils volontairement etroits
+            {
+                "name": "odoo_reconcile_statement_line",
+                "description": (
+                    "Reconcile one unreconciled bank statement line with posted invoices, bills or "
+                    "credit notes of a single partner (blocked in Safe Mode). The suspense line is "
+                    "moved to the partner account and reconciled; any surplus stays as partner credit."
+                ),
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "statement_line_id": {"type": "integer"},
+                        "move_ids": {"type": "array", "items": {"type": "integer"}},
+                    },
+                    "required": ["statement_line_id", "move_ids"],
+                },
+            },
+            {
+                "name": "odoo_reconcile_lines",
+                "description": (
+                    "Reconcile posted, unreconciled journal items that share the same receivable or "
+                    "payable account and the same partner (blocked in Safe Mode)."
+                ),
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "line_ids": {"type": "array", "items": {"type": "integer"}},
+                    },
+                    "required": ["line_ids"],
+                },
+            },
         ]
 
     def call_tool(self, token, name, arguments=None, ip=None):
@@ -326,6 +357,10 @@ class MerkagoMcpEngine(models.AbstractModel):
             return self._tool_create(env, token, arguments)
         if name == "odoo_write":
             return self._tool_write(env, token, arguments)
+        if name == "odoo_reconcile_statement_line":
+            return self._tool_reconcile_statement_line(env, token, arguments)
+        if name == "odoo_reconcile_lines":
+            return self._tool_reconcile_lines(env, token, arguments)
         raise UserError(_("Unknown tool: %s") % name)
 
     def _tool_search_read(self, env, token, arguments):
@@ -390,3 +425,86 @@ class MerkagoMcpEngine(models.AbstractModel):
         recs = env[model_name].search(domain)
         recs.write(values)
         return {"updated": len(recs), "ids": recs.ids}
+
+    # ------------------------------------------------------------------
+    # [Lolirine] Lettrage. Deux outils etroits, soumis aux memes garde-fous que
+    # l'ecriture : Safe Mode, "Allow Writes", scope account.move.line en ecriture,
+    # et droits Odoo de l'utilisateur du token (aucun sudo).
+    # ------------------------------------------------------------------
+    _RECONCILE_ACCOUNT_TYPES = ("asset_receivable", "liability_payable")
+    _RECONCILE_MOVE_TYPES = ("out_invoice", "out_refund", "in_invoice", "in_refund")
+
+    def _reconcile_guard(self, token):
+        scope = self._get_scope(token, "account.move.line")
+        self._ensure_write_allowed(token, scope, need_create=False)
+
+    def _reconcile_open_lines(self, moves):
+        return moves.line_ids.filtered(
+            lambda l: l.account_id.account_type in self._RECONCILE_ACCOUNT_TYPES and not l.reconciled
+        )
+
+    def _tool_reconcile_statement_line(self, env, token, arguments):
+        self._reconcile_guard(token)
+        for model_name in ("account.bank.statement.line", "account.move"):
+            scope = self._get_scope(token, model_name)
+            if not scope or not scope.perm_read:
+                raise AccessError(_("Read not allowed on %s") % model_name)
+        st = env["account.bank.statement.line"].browse(int(arguments.get("statement_line_id") or 0)).exists()
+        move_ids = [int(i) for i in (arguments.get("move_ids") or [])][:20]
+        moves = env["account.move"].browse(move_ids).exists()
+        if not st or not moves or len(moves) != len(set(move_ids)):
+            raise UserError(_("Statement line or invoice not found."))
+        if any(m.state != "posted" or m.move_type not in self._RECONCILE_MOVE_TYPES for m in moves):
+            raise UserError(_("Only posted invoices, bills and credit notes can be reconciled."))
+        if any(m.company_id != st.company_id for m in moves):
+            raise UserError(_("Statement line and invoices belong to different companies."))
+        if len(moves.mapped("commercial_partner_id")) != 1:
+            raise UserError(_("All invoices must belong to the same partner."))
+        suspense = st.move_id.line_ids.filtered(lambda l: l.account_id == st.journal_id.suspense_account_id)
+        if len(suspense) != 1:
+            raise UserError(_("This statement line has no single suspense line (already reconciled?)."))
+        lines = self._reconcile_open_lines(moves)
+        if not lines:
+            raise UserError(_("These invoices have nothing left to reconcile."))
+        if len(lines.mapped("account_id")) != 1:
+            raise UserError(_("The open invoice lines are on different accounts."))
+        if sum(lines.mapped("amount_residual")) * suspense.balance >= 0:
+            raise UserError(_("The payment direction does not match these invoices."))
+        suspense.with_context(check_move_validity=False).write(
+            {"account_id": lines[0].account_id.id, "partner_id": lines[0].partner_id.id}
+        )
+        (suspense + lines).reconcile()
+        moves.invalidate_recordset()
+        st.invalidate_recordset()
+        return {
+            "statement_line_id": st.id,
+            "is_reconciled": st.is_reconciled,
+            "remaining_credit": suspense.amount_residual,
+            "moves": [
+                {"id": m.id, "name": m.name, "payment_state": m.payment_state, "amount_residual": m.amount_residual}
+                for m in moves
+            ],
+        }
+
+    def _tool_reconcile_lines(self, env, token, arguments):
+        self._reconcile_guard(token)
+        line_ids = [int(i) for i in (arguments.get("line_ids") or [])][:40]
+        lines = env["account.move.line"].browse(line_ids).exists()
+        if len(lines) < 2 or len(lines) != len(set(line_ids)):
+            raise UserError(_("At least two existing journal items are required."))
+        if any(l.parent_state != "posted" or l.reconciled for l in lines):
+            raise UserError(_("Journal items must be posted and not yet reconciled."))
+        if len(lines.mapped("account_id")) != 1 or lines[0].account_id.account_type not in self._RECONCILE_ACCOUNT_TYPES:
+            raise UserError(_("Journal items must share one receivable or payable account."))
+        if len(lines.mapped("partner_id.commercial_partner_id")) != 1:
+            raise UserError(_("Journal items must belong to the same partner."))
+        if not (any(l.amount_residual > 0 for l in lines) and any(l.amount_residual < 0 for l in lines)):
+            raise UserError(_("Both a debit and a credit are needed to reconcile."))
+        lines.reconcile()
+        lines.invalidate_recordset()
+        return {
+            "lines": [
+                {"id": l.id, "move": l.move_name, "amount_residual": l.amount_residual, "reconciled": l.reconciled}
+                for l in lines
+            ]
+        }
