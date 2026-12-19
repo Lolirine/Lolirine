@@ -32,6 +32,21 @@ class LolirineContactForm(http.Controller):
         # garde la langue du visiteur (/nl/pool/contact, /en/pool/contact)
         return request.redirect(request.env['ir.http']._url_for('/pool/contact'), code=302)
 
+    # --- Anciennes adresses de www.lolirine.be (site PHP) -------------------
+    # Les simples correspondances page → page sont des website.rewrite (301) ;
+    # ici ce qui sort du site garde-meuble ou couvre un dossier entier.
+    @http.route(['/piscine.php', '/piscine-image.php'], type='http', auth='public',
+                website=True, sitemap=False)
+    def ancien_php_piscine(self, **kwargs):
+        return request.redirect('https://www.lolirinepoolstore.be/', code=301, local=False)
+
+    @http.route(['/espace', '/espace/', '/espace/<path:reste>'], type='http', auth='public',
+                website=True, sitemap=False)
+    def ancien_php_espace(self, reste=None, **kwargs):
+        if self._site_pool_store():
+            return request.not_found()
+        return request.redirect('/my', code=301)
+
     @http.route(['/contactus', '/contact'], type='http', auth='public', website=True)
     def redirect_old_contact(self, **kwargs):
         """Rediriger les anciennes URLs vers le nouveau formulaire"""
