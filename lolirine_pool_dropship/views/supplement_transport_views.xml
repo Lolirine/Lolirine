@@ -40,41 +40,87 @@
         </field>
     </record>
 
-    <!-- Fiche produit du site : mention « article d'appoint » sous le bouton d'ajout au panier -->
+    <!-- Fiche produit du site : mention « article d'appoint » sous le bouton d'ajout au panier (FR / NL / EN) -->
     <template id="product_appoint_notice" name="Pool Store : mention article d'appoint"
               inherit_id="website_sale.product" priority="70">
         <xpath expr="//form[@t-if='is_add_to_cart_possible']" position="after">
             <t t-if="product.pool_appoint">
-                <t t-set="pool_appoint_carrier"
-                   t-value="request.env['delivery.carrier'].sudo().search([('pool_appoint_minimum', '>', 0)], limit=1)"/>
-                <div t-if="pool_appoint_carrier" class="alert alert-info mt-3 mb-0 py-2 px-3 small" role="note">
-                    <strong>Article d'appoint.</strong>
-                    Commande possible à partir de
-                    <t t-out="('%.0f' % pool_appoint_carrier.pool_appoint_minimum)"/> € HTVA d'achats
-                    (<t t-out="('%.2f' % (pool_appoint_carrier.pool_appoint_minimum * 1.21)).replace('.', ',')"/> € TVAC) :
-                    ajoutez-le à une commande plus complète.
+                <t t-set="pool_appoint_min" t-value="request.env['sale.order']._pool_appoint_minimum()"/>
+                <t t-set="pool_lang" t-value="(request.env.lang or 'fr_BE')[:2]"/>
+                <t t-set="pool_min_ht" t-value="'%.0f' % pool_appoint_min"/>
+                <t t-set="pool_min_ttc" t-value="('%.2f' % (pool_appoint_min * 1.21)).replace('.', ',')"/>
+                <div t-if="pool_appoint_min" class="alert alert-info mt-3 mb-0 py-2 px-3 small" role="note">
+                    <t t-if="pool_lang == 'nl'">
+                        <strong>Aanvullend artikel.</strong>
+                        Bestelbaar vanaf <t t-out="pool_min_ht"/> € aankopen excl. btw
+                        (<t t-out="pool_min_ttc"/> € incl. btw): voeg het toe aan een grotere bestelling.
+                    </t>
+                    <t t-elif="pool_lang == 'en'">
+                        <strong>Add-on item.</strong>
+                        Can be ordered from <t t-out="pool_min_ht"/> € of purchases excl. VAT
+                        (<t t-out="pool_min_ttc"/> € incl. VAT): add it to a larger order.
+                    </t>
+                    <t t-else="">
+                        <strong>Article d'appoint.</strong>
+                        Commande possible à partir de <t t-out="pool_min_ht"/> € HTVA d'achats
+                        (<t t-out="pool_min_ttc"/> € TVAC) : ajoutez-le à une commande plus complète.
+                    </t>
                 </div>
             </t>
         </xpath>
     </template>
 
-    <!-- Étape de livraison : message quand le minimum d'achats des articles d'appoint n'est pas atteint -->
+    <!-- Encadré « minimum d'achats non atteint » (FR / NL / EN), affiché au panier et à l'étape de livraison -->
+    <template id="appoint_minimum_alert" name="Pool Store : encadré minimum d'achats (articles d'appoint)">
+        <t t-set="pool_appoint_min" t-value="order and order._pool_appoint_minimum() or 0"/>
+        <t t-set="pool_appoint_manque"
+           t-value="order and pool_appoint_min and order.sudo()._pool_appoint_manque(pool_appoint_min) or 0"/>
+        <div t-if="pool_appoint_manque" class="alert alert-warning mb-3 o_pool_appoint_alert" role="alert">
+            <t t-set="pool_lang" t-value="(request.env.lang or 'fr_BE')[:2]"/>
+            <t t-set="pool_min_ht" t-value="'%.0f' % pool_appoint_min"/>
+            <t t-set="pool_manque_ht" t-value="('%.2f' % pool_appoint_manque).replace('.', ',')"/>
+            <t t-set="pool_manque_ttc" t-value="('%.2f' % (pool_appoint_manque * 1.21)).replace('.', ',')"/>
+            <t t-if="pool_lang == 'nl'">
+                <strong>Minimumbedrag niet bereikt.</strong>
+                Uw winkelmandje bevat een aanvullend artikel, bestelbaar vanaf
+                <t t-out="pool_min_ht"/> € aankopen excl. btw. Er ontbreekt nog
+                <strong><t t-out="pool_manque_ht"/> € excl. btw</strong> (<t t-out="pool_manque_ttc"/> € incl. btw).
+                <a href="/shop">Winkelmandje aanvullen</a>
+            </t>
+            <t t-elif="pool_lang == 'en'">
+                <strong>Minimum order not reached.</strong>
+                Your cart contains an add-on item, which can be ordered from
+                <t t-out="pool_min_ht"/> € of purchases excl. VAT. You still need
+                <strong><t t-out="pool_manque_ht"/> € excl. VAT</strong> (<t t-out="pool_manque_ttc"/> € incl. VAT).
+                <a href="/shop">Continue shopping</a>
+            </t>
+            <t t-else="">
+                <strong>Minimum d'achats non atteint.</strong>
+                Votre panier contient un article d'appoint, commandable à partir de
+                <t t-out="pool_min_ht"/> € HTVA d'achats. Il vous manque
+                <strong><t t-out="pool_manque_ht"/> € HTVA</strong> (<t t-out="pool_manque_ttc"/> € TVAC).
+                <a href="/shop">Compléter mon panier</a>
+            </t>
+        </div>
+    </template>
+
+    <!-- Panier : même encadré au-dessus des lignes (le bouton « Commander » est grisé via _is_cart_ready) -->
+    <template id="cart_appoint_notice" name="Pool Store : minimum d'achats au panier"
+              inherit_id="website_sale.cart" priority="70">
+        <xpath expr="//t[@t-call='website_sale.cart_lines']" position="before">
+            <t t-call="lolirine_pool_dropship.appoint_minimum_alert">
+                <t t-set="order" t-value="website_sale_order"/>
+            </t>
+        </xpath>
+    </template>
+
+    <!-- Étape de livraison : encadré quand le minimum d'achats des articles d'appoint n'est pas atteint -->
     <template id="delivery_form_appoint_notice" name="Pool Store : minimum d'achats (articles d'appoint)"
               inherit_id="website_sale.delivery_form" priority="70">
         <xpath expr="//form[@id='o_delivery_form']/h4" position="after">
-            <t t-set="pool_appoint_min"
-               t-value="request.env['delivery.carrier'].sudo().search([('pool_appoint_minimum', '>', 0)], limit=1).pool_appoint_minimum"/>
             <t t-set="pool_appoint_manque"
-               t-value="order and pool_appoint_min and order.sudo()._pool_appoint_manque(pool_appoint_min) or 0"/>
-            <div t-if="pool_appoint_manque" class="alert alert-warning mb-3" role="alert">
-                <strong>Minimum d'achats non atteint.</strong>
-                Votre panier contient un article d'appoint, commandable à partir de
-                <t t-out="('%.0f' % pool_appoint_min)"/> € HTVA d'achats.
-                Il vous manque
-                <strong><t t-out="('%.2f' % pool_appoint_manque).replace('.', ',')"/> € HTVA</strong>
-                (<t t-out="('%.2f' % (pool_appoint_manque * 1.21)).replace('.', ',')"/> € TVAC).
-                <a href="/shop">Compléter mon panier</a>
-            </div>
+               t-value="order and order.sudo()._pool_appoint_manque(order._pool_appoint_minimum()) or 0"/>
+            <t t-call="lolirine_pool_dropship.appoint_minimum_alert"/>
         </xpath>
         <!-- Sous le minimum, aucun mode n'est commandable : la liste est masquée, l'encadré suffit -->
         <xpath expr="//li[@name='o_delivery_method']" position="attributes">

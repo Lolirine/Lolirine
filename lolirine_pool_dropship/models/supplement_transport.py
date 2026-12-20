@@ -75,6 +75,23 @@ class SaleOrderAppoint(models.Model):
             return 0.0
         return self.currency_id.round(minimum - total)
 
+    def _pool_appoint_minimum(self):
+        """Minimum d'achats HT des articles d'appoint (paramétré sur les modes de livraison)."""
+        carrier = self.env['delivery.carrier'].sudo().search(
+            [('pool_appoint_minimum', '>', 0)], limit=1)
+        return carrier.pool_appoint_minimum or 0.0
+
+    def _is_cart_ready(self):
+        """Sous le minimum d'achats d'un article d'appoint, le panier ne peut pas passer
+        à l'étape suivante : le bouton principal du tunnel est grisé (au lieu de laisser le
+        client arriver au paiement et buter sur « aucun mode de livraison »)."""
+        ready = super()._is_cart_ready()
+        if ready and len(self) == 1:
+            minimum = self._pool_appoint_minimum()
+            if minimum and self.sudo()._pool_appoint_manque(minimum):
+                return False
+        return ready
+
 
 class DeliveryCarrierSupplementTransport(models.Model):
     _inherit = 'delivery.carrier'

@@ -385,3 +385,13 @@ msgstr "U ontvangt een e-mail met de tracking zodra het pakket verzonden is"
 #: model_terms:ir.ui.view,arch_db:lolirine_pool_dropship.report_dropship_purchase_order_document
 msgid "⚠ LIVRAISON DIRECTE CLIENT"
 msgstr "⚠ RECHTSTREEKSE LEVERING AAN KLANT"
+
+#. module: lolirine_pool_dropship
+#. odoo-python
+#: code:addons/lolirine_pool_dropship/models/supplement_transport.py:0
+msgid ""
+"Votre panier contient un article d'appoint : la commande est possible à "
+"partir de %(minimum)s HTVA d'achats. Il vous manque %(manque)s HTVA."
+msgstr ""
+"Uw winkelmandje bevat een aanvullend artikel: bestellen is mogelijk vanaf "
+"%(minimum)s aankopen excl. btw. Er ontbreekt nog %(manque)s excl. btw."
