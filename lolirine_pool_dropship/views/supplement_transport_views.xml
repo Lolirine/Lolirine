@@ -127,4 +127,11 @@
             <attribute name="t-if">not pool_appoint_manque</attribute>
         </xpath>
     </template>
+    <!-- Sous le minimum d'achats (articles d'appoint) : pas de paiement express (Link, Apple Pay…) -->
+    <template id="navigation_buttons_appoint" name="Pool Store : paiement express masqué sous le minimum"
+              inherit_id="website_sale.navigation_buttons" priority="70">
+        <xpath expr="//t[@t-call='payment.express_checkout']" position="attributes">
+            <attribute name="t-if">(website.account_on_checkout != 'mandatory' or not website.is_public_user()) and show_shorter_cart_summary and website_sale_order._is_cart_ready()</attribute>
+        </xpath>
+    </template>
 </odoo>
