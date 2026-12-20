@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Lolirine Pool Store — Motion",
-    "version": "19.0.2.4.0",
+    "version": "19.0.2.4.1",
     "category": "Website",
     "summary": "Animations frontend (Motion One) pilotées par la classe Interaction d'Odoo 19",
     "description": """
@@ -53,7 +53,8 @@ Moteur : Motion (motion.dev) v12, build UMD local (window.Motion).
             "lolirine_pool_motion/static/src/js/cart_icon.interaction.js",
             "lolirine_pool_motion/static/src/js/quickview.interaction.js",
             "lolirine_pool_motion/static/src/js/image_zoom.interaction.js",
-            "lolirine_pool_motion/static/src/js/mascot.interaction.js",
+            # Mascotte « Bulle » (goutte d'eau qui suit le curseur) retirée le 20/12/2026 à la demande de Rodney
+            # "lolirine_pool_motion/static/src/js/mascot.interaction.js",
             "lolirine_pool_motion/static/src/js/buybar.interaction.js",
             "lolirine_pool_motion/static/src/js/search_limit_fix.js",
             "lolirine_pool_motion/static/src/js/search_sharp_images.interaction.js",
