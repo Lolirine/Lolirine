@@ -45,7 +45,7 @@ class Website(models.Model):
         c'est la partie la plus lourde d'une recherche sans résultat."""
         try:
             if (request and request.env.user._is_public()
-                    and not request.httprequest.cookies.get('frontend_lang')):
+                    and not request.httprequest.cookies.get('lp_visiteur')):
                 options = dict(options or {}, allowFuzzy=False)
         except Exception:
             pass
