@@ -101,7 +101,10 @@ class LolirinePoolUniverse(models.Model):
         """Fiches à montrer en tête du défilé d'une fiche produit : ses produits alternatifs,
         puis ses accessoires au-delà des 4 déjà affichés dans « Accessoires recommandés ».
         Le tirage aléatoire de l'univers ne fait que compléter."""
-        lead = product.alternative_product_ids | product.accessory_product_ids[4:].mapped('product_tmpl_id')
+        accessoires = product.accessory_product_ids.filtered(
+            lambda a: a.active and a.is_published and a.sale_ok
+            and (not a.website_id or a.website_id == website))
+        lead = product.alternative_product_ids | accessoires[4:].mapped('product_tmpl_id')
         return [t.id for t in lead
                 if t.id != product.id and t.is_published and t.sale_ok and t.list_price >= 1
                 and (not t.website_id or t.website_id == website)]
