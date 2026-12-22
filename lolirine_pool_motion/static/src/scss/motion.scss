@@ -691,7 +691,8 @@ html[data-website-id="6"] .o_motion_qv_btn {
 html[data-website-id="6"] .o_motion_stats {
     .container {
         // Carte de verre qui englobe les 4 chiffres.
-        background: rgba(255, 255, 255, 0.16);
+        // Fond bleu : les textes sont blancs, illisibles sur les parties claires de la photo.
+        background: linear-gradient(135deg, rgba(3, 105, 161, 0.82), rgba(14, 140, 210, 0.68));
         -webkit-backdrop-filter: blur(18px) saturate(160%);
         backdrop-filter: blur(18px) saturate(160%);
         border: 1px solid rgba(255, 255, 255, 0.5);
@@ -744,7 +745,8 @@ html[data-website-id="6"] .o_motion_stats {
 html[data-website-id="6"] .o_motion_marquee {
     .container {
         // Carte de verre, cohérente avec les compteurs.
-        background: rgba(255, 255, 255, 0.16);
+        // Fond bleu : les textes sont blancs, illisibles sur les parties claires de la photo.
+        background: linear-gradient(135deg, rgba(3, 105, 161, 0.82), rgba(14, 140, 210, 0.68));
         -webkit-backdrop-filter: blur(18px) saturate(160%);
         backdrop-filter: blur(18px) saturate(160%);
         border: 1px solid rgba(255, 255, 255, 0.5);
@@ -821,6 +823,13 @@ html[data-website-id="6"] .s_text_cover .o_grid_item.o_colored_level:not(.oe_img
     border-radius: 20px;
     box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15),
         inset 0 1px 1px rgba(255, 255, 255, 0.4);
+}
+
+// La grille de l'éditeur donne une hauteur fixe au cadre : il grandit avec son texte.
+html[data-website-id="6"] .s_text_cover .o_grid_mode > .o_grid_item.o_colored_level:not(.oe_img_bg) {
+    align-self: start;
+    height: auto;
+    min-height: 100%;
 }
 
 // Repli sans backdrop-filter : on garde un blanc plus opaque pour la lisibilité.

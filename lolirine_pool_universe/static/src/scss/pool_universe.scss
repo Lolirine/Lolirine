@@ -30,6 +30,9 @@ $pu-muted:  #4f6a80;
     justify-content: space-between;
     gap: 1rem 2rem;
     margin-bottom: 1.5rem;
+
+    // Odoo ajoute ::before/::after à .container : en flex, ils décalaient le titre à droite.
+    &::before, &::after { content: none; display: none; }
 }
 .s_pu_intro { max-width: 36rem; }
 .s_pu_title {
