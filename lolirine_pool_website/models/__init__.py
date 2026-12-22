@@ -3,3 +3,4 @@ from . import product_template
 from . import product_product
 from . import website
 from . import link_tracker
+from . import product_public_category
