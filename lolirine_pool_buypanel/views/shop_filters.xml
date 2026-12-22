@@ -8,31 +8,31 @@
     -->
     <template id="lp_filter_color" inherit_id="website_sale.filter_color_attributes" name="Pool Store : filtres couleur limités">
         <xpath expr="//t[@t-foreach='a.value_ids']" position="attributes">
-            <attribute name="t-foreach">(lp_vals or {}).get(a.id, a.value_ids)</attribute>
+            <attribute name="t-foreach">(lp_vals[a.id] if lp_vals and a.id in lp_vals else a.value_ids)</attribute>
         </xpath>
     </template>
 
     <template id="lp_filter_image" inherit_id="website_sale.filter_image_attributes" name="Pool Store : filtres image limités">
         <xpath expr="//t[@t-foreach='a.value_ids']" position="attributes">
-            <attribute name="t-foreach">(lp_vals or {}).get(a.id, a.value_ids)</attribute>
+            <attribute name="t-foreach">(lp_vals[a.id] if lp_vals and a.id in lp_vals else a.value_ids)</attribute>
         </xpath>
     </template>
 
     <template id="lp_filter_select" inherit_id="website_sale.filter_select_attributes" name="Pool Store : filtres liste limités">
         <xpath expr="//t[@t-foreach='a.value_ids']" position="attributes">
-            <attribute name="t-foreach">(lp_vals or {}).get(a.id, a.value_ids)</attribute>
+            <attribute name="t-foreach">(lp_vals[a.id] if lp_vals and a.id in lp_vals else a.value_ids)</attribute>
         </xpath>
     </template>
 
     <template id="lp_filter_pills" inherit_id="website_sale.filter_pills_attributes" name="Pool Store : filtres pastilles limités">
         <xpath expr="//t[@t-foreach='a.value_ids']" position="attributes">
-            <attribute name="t-foreach">(lp_vals or {}).get(a.id, a.value_ids)</attribute>
+            <attribute name="t-foreach">(lp_vals[a.id] if lp_vals and a.id in lp_vals else a.value_ids)</attribute>
         </xpath>
     </template>
 
     <template id="lp_filter_radio_multi" inherit_id="website_sale.filter_radio_and_multi_attributes" name="Pool Store : filtres cases limités">
         <xpath expr="//t[@t-set='sorted_values']" position="attributes">
-            <attribute name="t-value">sorted((lp_vals or {}).get(a.id, a.value_ids), key=lambda v: v.id not in attrib_set)</attribute>
+            <attribute name="t-value">sorted((lp_vals[a.id] if lp_vals and a.id in lp_vals else a.value_ids), key=lambda v: v.id not in attrib_set)</attribute>
         </xpath>
         <xpath expr="//input[hasclass('o_wsale_attribute_search_bar')]" position="attributes">
             <attribute name="t-attf-placeholder">Search {{a.name}} ({{len(sorted_values)}})</attribute>
@@ -41,10 +41,26 @@
 
     <template id="lp_filter_form" inherit_id="website_sale.product_attribute_filters_form" name="Pool Store : filtres masqués s'il reste une seule valeur">
         <xpath expr="//t[@t-set='visible_attributes']" position="attributes">
-            <attribute name="t-value">len([a for a in attributes if len((lp_vals or {}).get(a.id, a.value_ids)) &gt; 1])</attribute>
+            <attribute name="t-value">len([a for a in attributes if len((lp_vals[a.id] if lp_vals and a.id in lp_vals else a.value_ids)) &gt; 1])</attribute>
+        </xpath>
+        <!-- Recherche d'une valeur cochée : seulement parmi les valeurs affichées -->
+        <xpath expr="//t[@t-set='_status'][@t-foreach='a.value_ids']" position="attributes">
+            <attribute name="t-foreach">(lp_vals[a.id] if lp_vals and a.id in lp_vals else a.value_ids)</attribute>
         </xpath>
         <xpath expr="//div[contains(@t-if, 'len(a.value_ids)')]" position="attributes">
-            <attribute name="t-if">len((lp_vals or {}).get(a.id, a.value_ids)) &gt; 1</attribute>
+            <attribute name="t-if">len((lp_vals[a.id] if lp_vals and a.id in lp_vals else a.value_ids)) &gt; 1</attribute>
+        </xpath>
+    </template>
+
+    <!--
+        Bande de catégories : Odoo recopie chaque image dans la page (jusqu'à 28 Ko
+        pièce, retéléchargés à chaque clic). Une adresse d'image est gardée en
+        mémoire par le navigateur.
+    -->
+    <template id="lp_filmstrip_images" inherit_id="website_sale.filmstrip_categories" name="Pool Store : images de catégories légères">
+        <xpath expr="//div[@name='o_wsale_filmstrip_image']" position="attributes">
+            <attribute name="t-if">c.with_context(bin_size=True).image_128</attribute>
+            <attribute name="t-attf-style">background-image:url('#{website.image_url(c, 'image_128')}')</attribute>
         </xpath>
     </template>
 </odoo>
