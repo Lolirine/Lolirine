@@ -1,6 +1,6 @@
 {
     'name': 'Lolirine Pool Store - Website',
-    'version': '19.0.1.0.10',
+    'version': '19.0.1.0.11',
     'category': 'Website/Website',
     'summary': 'Site e-commerce Lolirine Pool Store - Matériel de piscine',
     'description': """
@@ -52,6 +52,7 @@
             'lolirine_pool_website/static/src/scss/pool_guides.css',
             'lolirine_pool_website/static/src/scss/guide_article.css',
             'lolirine_pool_website/static/src/js/pool_guides.js',
+            'lolirine_pool_website/static/src/js/visiteur.js',
             'lolirine_pool_website/static/src/scss/promo_cards.css',
             'lolirine_pool_website/static/src/scss/hero_slider.css',
             'lolirine_pool_website/static/src/scss/guides_glass.css',

@@ -1,6 +1,6 @@
 {
     'name': 'Lolirine Pool Import - Fluidra',
-    'version': '19.0.6.4.2',
+    'version': '19.0.6.4.3',
     'category': 'Sales/Sales',
     'summary': 'Import produits piscine - OCR IA + remises fournisseur + sélection images + re-extraction produits',
     'description': """
@@ -115,9 +115,6 @@
         'views/menu_views.xml',
     ],
     'assets': {
-        'web.assets_frontend': [
-            'lolirine_pool_import/static/src/js/visiteur.js',
-        ],
         'web.assets_backend': [
             'lolirine_pool_import/static/src/css/catalog_extractor.css',
             'lolirine_pool_import/static/src/css/image_crop_selector.css',
