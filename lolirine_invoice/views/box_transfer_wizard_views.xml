@@ -61,7 +61,7 @@
                             <group string="Box repris">
                                 <field name="new_box_product_id"
                                        options="{'no_create': True}"/>
-                                <field name="new_price_unit" widget="monetary"/>
+                                <field name="new_price_unit" widget="monetary" string="Loyer du nouveau box (prix de la fiche)"/>
                                 <field name="new_price_ttc_info"/>
                                 <field name="new_deposit" widget="monetary"/>
                             </group>

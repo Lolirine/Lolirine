@@ -83,10 +83,11 @@ class LolirineBoxTransferWizard(models.TransientModel):
         help="Box repris par le client. Liste construite depuis storage.box "
              "filtre sur le statut 'Disponible'.")
     new_price_unit = fields.Float(
-        string="Loyer du nouveau box HT",
+        string="Loyer du nouveau box",
         compute='_compute_new_price', store=True, readonly=False,
-        help="Pre-rempli avec le prix de vente du box. Modifiable si tu "
-             "accordes un tarif particulier.")
+        help="Pre-rempli avec le prix de la fiche du box, TVA comprise si la "
+             "fiche est encodee TVAC. Modifiable si tu accordes un tarif "
+             "particulier : controle le montant TVAC affiche en dessous.")
     new_price_ttc_info = fields.Char(
         string="Soit TVAC", compute='_compute_new_price_info')
 
@@ -257,7 +258,7 @@ class LolirineBoxTransferWizard(models.TransientModel):
     @api.depends('new_price_unit', 'old_order_line_id')
     def _compute_new_price_info(self):
         for wiz in self:
-            taxes = wiz.old_order_line_id.tax_ids
+            taxes = wiz._new_box_taxes()
             if taxes and wiz.new_price_unit:
                 res = taxes.compute_all(
                     wiz.new_price_unit, currency=wiz.currency_id, quantity=1,
@@ -431,14 +432,36 @@ class LolirineBoxTransferWizard(models.TransientModel):
         return self.env['storage.box'].search(
             [('product_tmpl_id', '=', product.product_tmpl_id.id)], limit=1)
 
-    def _amount_ttc(self, amount_ht, product):
-        taxes = self.old_order_line_id.tax_ids
+    def _new_box_taxes(self):
+        """Taxes du nouveau box : celles de SA fiche, pas de l'ancien contrat.
+
+        Le loyer est repris de la fiche du box, encodee TVA comprise, alors
+        que les anciens contrats sont encodes hors TVA. Appliquer la taxe de
+        l'ancienne ligne a ce prix ajoutait 21 % une seconde fois.
+        """
+        self.ensure_one()
+        taxes = self.new_box_product_id.taxes_id.filtered(
+            lambda t: t.company_id == self.company_id)
         if not taxes:
-            return amount_ht
+            return self.old_order_line_id.tax_ids
+        fpos = self.subscription_id.fiscal_position_id
+        return fpos.map_tax(taxes) if fpos else taxes
+
+    def _line_taxes(self, kind):
+        """Taxes d'une ligne de prorata selon le box concerne."""
+        if kind == 'new':
+            return self._new_box_taxes()
+        return self.old_order_line_id.tax_ids
+
+    def _amounts(self, amount, product, kind):
+        """(HT, TTC) d'un montant exprime dans l'encodage du loyer."""
+        taxes = self._line_taxes(kind)
+        if not taxes:
+            return amount, amount
         res = taxes.compute_all(
-            amount_ht, currency=self.currency_id, quantity=1,
+            amount, currency=self.currency_id, quantity=1,
             product=product, partner=self.partner_id)
-        return res['total_included']
+        return res['total_excluded'], res['total_included']
 
     # ========================================================================
     # ETAPE 1 : CALCUL
@@ -465,6 +488,7 @@ class LolirineBoxTransferWizard(models.TransientModel):
             c_end = last_billed
             amount, days, dim = helper._compute_prorata_amount(
                 sol.price_unit, c_start, c_end)
+            ht, ttc = self._amounts(amount, sol.product_id, 'credit')
             lines.append((0, 0, {
                 'kind': 'credit',
                 'product_id': sol.product_id.id,
@@ -474,8 +498,8 @@ class LolirineBoxTransferWizard(models.TransientModel):
                 'period_end': c_end,
                 'days_in_month': dim,
                 'days_to_bill': days,
-                'amount_ht': -amount,
-                'amount_ttc': -self._amount_ttc(amount, sol.product_id),
+                'amount_ht': -ht,
+                'amount_ttc': -ttc,
                 'note': "Avoir : jours non occupes deja factures",
             }))
         else:
@@ -484,6 +508,7 @@ class LolirineBoxTransferWizard(models.TransientModel):
             if p_start and p_start <= old_end:
                 amount, days, dim = helper._compute_prorata_amount(
                     sol.price_unit, p_start, old_end)
+                ht, ttc = self._amounts(amount, sol.product_id, 'old')
                 lines.append((0, 0, {
                     'kind': 'old',
                     'product_id': sol.product_id.id,
@@ -493,8 +518,8 @@ class LolirineBoxTransferWizard(models.TransientModel):
                     'period_end': old_end,
                     'days_in_month': dim,
                     'days_to_bill': days,
-                    'amount_ht': amount,
-                    'amount_ttc': self._amount_ttc(amount, sol.product_id),
+                    'amount_ht': ht,
+                    'amount_ttc': ttc,
                     'note': "Ancien box, jusqu'a sa liberation",
                 }))
 
@@ -504,6 +529,7 @@ class LolirineBoxTransferWizard(models.TransientModel):
         if n_start <= n_end:
             amount, days, dim = helper._compute_prorata_amount(
                 self.new_price_unit, n_start, n_end)
+            ht, ttc = self._amounts(amount, self.new_box_product_id, 'new')
             lines.append((0, 0, {
                 'kind': 'new',
                 'product_id': self.new_box_product_id.id,
@@ -512,8 +538,8 @@ class LolirineBoxTransferWizard(models.TransientModel):
                 'period_end': n_end,
                 'days_in_month': dim,
                 'days_to_bill': days,
-                'amount_ht': amount,
-                'amount_ttc': self._amount_ttc(amount, self.new_box_product_id),
+                'amount_ht': ht,
+                'amount_ttc': ttc,
                 'note': "Nouveau box, jusqu'a la fin du cycle",
             }))
 
@@ -660,12 +686,16 @@ class LolirineBoxTransferWizard(models.TransientModel):
                 pl.period_end.strftime('%d/%m/%Y'),
                 pl.days_to_bill,
             )
+            taxes = self._line_taxes(pl.kind)
+            # Taxe comprise dans le prix : le prix unitaire attendu est TTC.
+            price = pl.amount_ttc if any(taxes.mapped('price_include')) \
+                else pl.amount_ht
             inv_lines.append((0, 0, {
                 'name': label,
                 'product_id': product.id,
                 'quantity': 1,
-                'price_unit': pl.amount_ht,
-                'tax_ids': [(6, 0, self.old_order_line_id.tax_ids.ids)],
+                'price_unit': price,
+                'tax_ids': [(6, 0, taxes.ids)],
                 'account_id': account.id if account else False,
             }))
 
@@ -687,9 +717,9 @@ class LolirineBoxTransferWizard(models.TransientModel):
         """Remplace la ligne du box sur le contrat existant."""
         sub = self.subscription_id
         sol = self.old_order_line_id
-        # Lire les taxes AVANT toute suppression : apres unlink la ligne
-        # n'existe plus et tax_ids renverrait vide.
-        tax_ids = sol.tax_ids.ids
+        # Lire les taxes AVANT toute suppression : le repli sur l'ancienne
+        # ligne renverrait vide apres unlink.
+        tax_ids = self._new_box_taxes().ids
 
         # Ordre critique : retirer avant d'ajouter, sinon la contrainte
         # lolirine_storage_availability voit deux box en conflit.
@@ -730,7 +760,7 @@ class LolirineBoxTransferWizard(models.TransientModel):
                 'name': self.new_box_product_id.display_name,
                 'product_uom_qty': 1,
                 'price_unit': self.new_price_unit,
-                'tax_ids': [(6, 0, self.old_order_line_id.tax_ids.ids)],
+                'tax_ids': [(6, 0, self._new_box_taxes().ids)],
             })],
         }
         for fname in ('sale_order_template_id', 'plan_id', 'pricelist_id',
