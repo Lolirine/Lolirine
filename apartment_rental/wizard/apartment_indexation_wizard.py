@@ -1,8 +1,12 @@
 # -*- coding: utf-8 -*-
 
+import logging
+
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError
 from dateutil.relativedelta import relativedelta
+
+_logger = logging.getLogger(__name__)
 
 
 class ApartmentIndexationWizard(models.TransientModel):
@@ -70,7 +74,8 @@ class ApartmentIndexationWizard(models.TransientModel):
                     new_rent = (lease.initial_rent * wizard.new_index) / lease.base_index
                     new_rent = round(new_rent, 2)
                     increase = new_rent - lease.rent_amount
-                    increase_pct = ((new_rent / lease.rent_amount) - 1) * 100 if lease.rent_amount else 0
+                    # Ratio : le widget « percentage » multiplie deja par 100
+                    increase_pct = (new_rent / lease.rent_amount) - 1 if lease.rent_amount else 0
                     
                     lines.append((0, 0, {
                         'lease_id': lease.id,
@@ -92,7 +97,7 @@ class ApartmentIndexationWizard(models.TransientModel):
             # Baux actifs avec indexation autorisée dont la date d'indexation est passée
             domain = [
                 ('state', '=', 'active'),
-                ('allow_indexation', '=', True),
+                ('indexation_enabled', '=', True),
                 ('next_indexation_date', '<=', self.index_date),
             ]
             return self.env['apartment.lease'].search(domain)
@@ -122,12 +127,19 @@ class ApartmentIndexationWizard(models.TransientModel):
         if not leases:
             raise UserError(_("Aucun bail à indexer."))
         
+        # Sans indice de base ni loyer initial, le calcul est impossible : le
+        # dire plutot que d'annoncer un succes sans rien indexer.
+        incomplete = leases.filtered(lambda l: not l.base_index or not l.initial_rent)
+        if incomplete:
+            raise UserError(_(
+                "Indice de base ou loyer initial manquant sur : %s.\n"
+                "Completez l'onglet indexation du bail avant de continuer.")
+                % ', '.join(incomplete.mapped('name')))
+        
         history_ids = []
+        not_notified = []
         
         for lease in leases:
-            if not lease.base_index:
-                continue
-            
             # Calculer le nouveau loyer
             new_rent = (lease.initial_rent * self.new_index) / lease.base_index
             new_rent = round(new_rent, 2)
@@ -141,8 +153,7 @@ class ApartmentIndexationWizard(models.TransientModel):
                 'new_rent': new_rent,
                 'old_index': lease.current_index or lease.base_index,
                 'new_index': self.new_index,
-                'index_type': self.index_type,
-                'source': self.source,
+                'index_source': self.source,
             })
             history_ids.append(history.id)
             
@@ -154,17 +165,22 @@ class ApartmentIndexationWizard(models.TransientModel):
                 'next_indexation_date': self.index_date + relativedelta(years=1),
             })
             
-            # Envoyer la notification si demandé
+            # Envoyer la notification si demandé. Le modèle porte sur le bail,
+            # déjà mis à jour ci-dessus : il affiche donc le nouveau loyer.
             if self.send_notifications:
-                try:
-                    template = self.env.ref('apartment_rental.email_template_indexation_notification')
-                    template.send_mail(history.id, force_send=True)
-                    history.notification_sent = True
-                except Exception:
-                    pass  # Continuer même si l'envoi échoue
+                error = self._send_notification(lease)
+                if error:
+                    not_notified.append('%s (%s)' % (lease.tenant_id.name, error))
+                else:
+                    history.write({
+                        'notification_sent': True,
+                        'notification_date': fields.Date.context_today(self),
+                    })
         
         # Message de confirmation
-        message = _("%d bail(s) indexé(s) avec succès.") % len(leases)
+        message = _("%d bail(s) indexé(s) avec succès.") % len(history_ids)
+        if not_notified:
+            message += _(" Avis NON envoyé à : %s.") % ', '.join(not_notified)
         
         return {
             'type': 'ir.actions.client',
@@ -172,8 +188,8 @@ class ApartmentIndexationWizard(models.TransientModel):
             'params': {
                 'title': _('Indexation terminée'),
                 'message': message,
-                'type': 'success',
-                'sticky': False,
+                'type': 'warning' if not_notified else 'success',
+                'sticky': bool(not_notified),
                 'next': {
                     'type': 'ir.actions.act_window',
                     'res_model': 'apartment.index.history',
@@ -183,6 +199,27 @@ class ApartmentIndexationWizard(models.TransientModel):
                 }
             }
         }
+
+    def _send_notification(self, lease):
+        """Envoie l'avis d'indexation. Retourne la raison en cas d'échec."""
+        self.ensure_one()
+        if not lease.tenant_id.email:
+            return _("pas d'adresse e-mail")
+        template = self.env.ref(
+            'apartment_rental.mail_template_indexation_notification',
+            raise_if_not_found=False)
+        if not template:
+            return _("modèle d'e-mail introuvable")
+        try:
+            with self.env.cr.savepoint():
+                mail_id = template.send_mail(lease.id, force_send=True)
+        except Exception as e:
+            _logger.exception("Avis d'indexation non envoyé pour %s", lease.name)
+            return str(e)[:150]
+        mail = self.env['mail.mail'].sudo().browse(mail_id).exists()
+        if mail and mail.state == 'exception':
+            return mail.failure_reason or _("échec de l'envoi")
+        return False
 
 
 class ApartmentIndexationWizardLine(models.TransientModel):

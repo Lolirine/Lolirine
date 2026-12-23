@@ -477,10 +477,8 @@ class ApartmentLease(models.Model):
             'view_mode': 'form',
             'target': 'new',
             'context': {
-                'default_lease_id': self.id,
-                'default_current_rent': self.rent_amount,
-                'default_base_index': self.base_index,
-                'default_current_index': self.current_index,
+                'default_all_eligible': False,
+                'default_lease_ids': [(6, 0, self.ids)],
             },
         }
 
