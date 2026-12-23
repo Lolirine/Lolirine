@@ -6,8 +6,8 @@
         <field name="name">A4 Garde-meubles (sans en-tete)</field>
         <field name="format">A4</field>
         <field name="orientation">Portrait</field>
-        <field name="margin_top">12</field>
-        <field name="margin_bottom">10</field>
+        <field name="margin_top">10</field>
+        <field name="margin_bottom">8</field>
         <field name="margin_left">15</field>
         <field name="margin_right">15</field>
         <field name="header_line" eval="False"/>
