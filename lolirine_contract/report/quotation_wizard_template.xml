@@ -8,6 +8,7 @@
         <field name="report_name">lolirine_contract.report_quotation_wizard_document</field>
         <field name="report_file">lolirine_contract.report_quotation_wizard_document</field>
         <field name="print_report_name">'Devis_Lolirine'</field>
+        <field name="paperformat_id" ref="lolirine_contract.paperformat_garde_meubles"/>
     </record>
     
     <!-- Template du devis wizard -->
@@ -90,17 +91,18 @@
                             <tr style="background-color: #c0392b; color: white;">
                                 <th style="padding: 8px; text-align: left; width: 50%;">Désignation</th>
                                 <th style="padding: 8px; text-align: center; width: 10%;">Qté</th>
-                                <th style="padding: 8px; text-align: right; width: 20%;">Prix unit. HTVA</th>
-                                <th style="padding: 8px; text-align: right; width: 20%;">Total HTVA</th>
+                                <th style="padding: 8px; text-align: right; width: 20%;">Prix unit. TVAC</th>
+                                <th style="padding: 8px; text-align: right; width: 20%;">Total TVAC</th>
                             </tr>
                         </thead>
                         <tbody>
                             <t t-foreach="wizard.line_ids" t-as="line">
+                                <t t-set="ttc" t-value="line.montants()['total_included']"/>
                                 <tr style="border-bottom: 1px solid #eee;">
                                     <td style="padding: 8px;"><t t-esc="line.product_id.display_name"/></td>
                                     <td style="padding: 8px; text-align: center;"><t t-esc="int(line.quantity)"/></td>
-                                    <td style="padding: 8px; text-align: right;"><t t-esc="'%.2f' % line.price_unit"/> €</td>
-                                    <td style="padding: 8px; text-align: right;"><t t-esc="'%.2f' % line.subtotal"/> €</td>
+                                    <td style="padding: 8px; text-align: right;"><t t-esc="'%.2f' % (ttc / line.quantity if line.quantity else ttc)"/> €</td>
+                                    <td style="padding: 8px; text-align: right;"><t t-esc="'%.2f' % ttc"/> €</td>
                                 </tr>
                             </t>
                         </tbody>
@@ -113,7 +115,7 @@
                             <td style="padding: 3px; text-align: right; width: 80px;"><t t-esc="'%.2f' % wizard.amount_untaxed"/> €</td>
                         </tr>
                         <tr>
-                            <td style="padding: 3px; text-align: right;">TVA (21%):</td>
+                            <td style="padding: 3px; text-align: right;">TVA:</td>
                             <td style="padding: 3px; text-align: right;"><t t-esc="'%.2f' % wizard.amount_tax"/> €</td>
                         </tr>
                         <tr style="font-weight: bold; font-size: 12pt;">
@@ -125,7 +127,7 @@
                     <!-- Conditions -->
                     <div style="margin-bottom: 15px;">
                         <h3 style="font-size: 11pt; margin-bottom: 8px; border-bottom: 1px solid #ccc; padding-bottom: 3px;">Conditions et validité de l'offre</h3>
-                        <div style="font-size: 8pt; line-height: 1.4;">
+                        <div style="font-size: 10pt; line-height: 1.4;">
                             <p style="margin: 1px 0;">Durée minimale : 1 mois.</p>
                             <p style="margin: 1px 0;">Caution : 2 mois de loyer, à verser avant l'entrée dans les lieux.</p>
                             <p style="margin: 1px 0;">Frais de dossier : 15 €, non remboursables.</p>

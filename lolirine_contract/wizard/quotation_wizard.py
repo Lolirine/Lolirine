@@ -101,15 +101,21 @@ class LolirineQuotationWizard(models.TransientModel):
             "context": ctx,
         }
 
-    @api.depends('line_ids.subtotal')
+    @api.depends('line_ids.quantity', 'line_ids.price_unit', 'line_ids.product_id')
     def _compute_totals(self):
+        """Totaux d'apres les taxes de la fiche produit.
+
+        Les box sont encodes TVA comprise : ajouter 21 % au prix de la fiche
+        comptait la TVA deux fois (100 EUR devenait 121 EUR sur le devis).
+        """
         for wizard in self:
-            wizard.amount_untaxed = sum(wizard.line_ids.mapped('subtotal'))
-            wizard.amount_tax = wizard.amount_untaxed * 0.21
-            wizard.amount_total = wizard.amount_untaxed + wizard.amount_tax
+            montants = [line.montants() for line in wizard.line_ids]
+            wizard.amount_untaxed = sum(m['total_excluded'] for m in montants)
+            wizard.amount_total = sum(m['total_included'] for m in montants)
+            wizard.amount_tax = wizard.amount_total - wizard.amount_untaxed
     
     amount_untaxed = fields.Monetary(string="Total HTVA", compute="_compute_totals", currency_field='currency_id')
-    amount_tax = fields.Monetary(string="TVA (21%)", compute="_compute_totals", currency_field='currency_id')
+    amount_tax = fields.Monetary(string="TVA", compute="_compute_totals", currency_field='currency_id')
     amount_total = fields.Monetary(string="Total TVAC", compute="_compute_totals", currency_field='currency_id')
     currency_id = fields.Many2one('res.currency', default=lambda self: self.env.company.currency_id)
 
@@ -121,13 +127,31 @@ class LolirineQuotationWizardLine(models.TransientModel):
     wizard_id = fields.Many2one("lolirine.quotation.wizard", string="Wizard", required=True, ondelete="cascade")
     product_id = fields.Many2one("product.product", string="Produit", required=True)
     quantity = fields.Float(string="Quantite", default=1)
-    price_unit = fields.Float(string="Prix unitaire HTVA")
+    price_unit = fields.Float(string="Prix unitaire")
     subtotal = fields.Float(string="Sous-total", compute="_compute_subtotal", store=True)
 
     @api.depends('quantity', 'price_unit')
     def _compute_subtotal(self):
         for line in self:
             line.subtotal = line.quantity * line.price_unit
+
+    def montants(self):
+        """HTVA et TVAC de la ligne, avec les taxes de la fiche produit."""
+        self.ensure_one()
+        total = self.quantity * self.price_unit
+        taxes = self.product_id.taxes_id.filtered(
+            lambda t: t.company_id == self.env.company)
+        if not taxes:
+            return {'total_excluded': total, 'total_included': total}
+        partner = self.wizard_id.partner_id
+        fpos = self.env['account.fiscal.position']._get_fiscal_position(partner) \
+            if partner else False
+        if fpos:
+            taxes = fpos.map_tax(taxes)
+        return taxes.compute_all(
+            self.price_unit, currency=self.env.company.currency_id,
+            quantity=self.quantity, product=self.product_id,
+            partner=partner or None)
 
     @api.onchange('product_id')
     def _onchange_product_id(self):

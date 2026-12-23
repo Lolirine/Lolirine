@@ -10,27 +10,27 @@
     </template>
     <template id="report_contract_content">
         <t t-set="company" t-value="doc.company_id or res_company"/>
-        <div class="page" style="font-family: Arial, sans-serif; font-size: 9pt; line-height: 1.3;">
+        <div class="page" style="font-family: Arial, sans-serif; font-size: 11.5pt; line-height: 1.45; color: #000;">
             <!-- EN-TÊTE PAGE 1 -->
             <div style="text-align: center; margin-bottom: 10px;">
-                <img t-if="company.logo" t-att-src="image_data_uri(company.logo)" style="max-height: 60px;" alt="Logo"/>
-                <p style="color: #c41e3a; margin: 0; font-style: italic; font-size: 8pt;">Garde-meubles</p>
+                <img t-if="company.logo" t-att-src="image_data_uri(company.logo)" style="max-height: 85px;" alt="Logo"/>
+                <p style="color: #c41e3a; margin: 0; font-style: italic; font-size: 11.5pt;">Garde-meubles</p>
             </div>
-            <p style="text-align: center; margin-bottom: 8px; font-size: 9pt;">Le présent contrat est conclu sur deux pages entre:</p>
+            <p style="text-align: center; margin-bottom: 8px; font-size: 12pt;">Le présent contrat est conclu sur deux pages entre:</p>
             
             <!-- PARTIES -->
             <table style="width: 100%; border-collapse: collapse; margin-bottom: 10px;">
                 <tr>
-                    <td style="width: 44%; border: 1px solid #ccc; padding: 5px; background-color: #f9f9f9;">
-                        <strong style="color: #c41e3a; font-size: 9pt;">Le Bailleur (Srl Lolirine)</strong>
+                    <td style="width: 44%; border: 1px solid #ccc; padding: 8px 10px; background-color: #f9f9f9;">
+                        <strong style="color: #c41e3a; font-size: 12pt;">Le Bailleur (Srl Lolirine)</strong>
                     </td>
-                    <td style="width: 12%; text-align: center; vertical-align: middle; font-size: 9pt;">Et,</td>
-                    <td style="width: 44%; border: 1px solid #ccc; padding: 5px; background-color: #f9f9f9;">
-                        <strong style="color: #c41e3a; font-size: 9pt;">Le Preneur (Client)</strong>
+                    <td style="width: 12%; text-align: center; vertical-align: middle; font-size: 12pt;">Et,</td>
+                    <td style="width: 44%; border: 1px solid #ccc; padding: 8px 10px; background-color: #f9f9f9;">
+                        <strong style="color: #c41e3a; font-size: 12pt;">Le Preneur (Client)</strong>
                     </td>
                 </tr>
                 <tr>
-                    <td style="border: 1px solid #ccc; padding: 5px; vertical-align: top; font-size: 8pt;">
+                    <td style="border: 1px solid #ccc; padding: 8px 10px; vertical-align: top; font-size: 11.5pt;">
                         <strong>Srl Lolirine</strong><br/>
                         Rue Bois D'Esneux 110<br/>
                         B - 5021 Boninne<br/>
@@ -38,7 +38,7 @@
                         Mail: gardemeublelolirine@gmail.com
                     </td>
                     <td></td>
-                    <td style="border: 1px solid #ccc; padding: 5px; vertical-align: top; font-size: 8pt;">
+                    <td style="border: 1px solid #ccc; padding: 8px 10px; vertical-align: top; font-size: 11.5pt;">
                         <strong><t t-esc="doc.partner_id.name"/></strong><br/>
                         <t t-if="doc.partner_id.street"><t t-esc="doc.partner_id.street"/><br/></t>
                         <t t-if="doc.partner_id.street2"><t t-esc="doc.partner_id.street2"/><br/></t>
@@ -50,24 +50,24 @@
             </table>
             
             <!-- TITRE -->
-            <h2 style="text-align: center; margin: 10px 0; font-size: 11pt;">
+            <h2 style="text-align: center; margin: 20px 0 16px 0; font-size: 16pt; font-weight: bold;">
                 Bail <t t-esc="doc.name"/> de location d'un emplacement garde-meubles
             </h2>
             
             <!-- CODES -->
             <table style="width: 100%; margin-bottom: 10px;">
                 <tr>
-                    <td style="width: 50%; font-size: 9pt;"><strong>CODE D'ACCÈS :</strong> <t t-esc="doc.contract_access_code or ''"/></td>
-                    <td style="width: 50%; text-align: right; font-size: 9pt;"><strong>CODE GERBEUR :</strong> <t t-esc="doc.contract_forklift_code or ''"/></td>
+                    <td style="width: 50%; font-size: 12pt;"><strong>CODE D'ACCÈS :</strong> <t t-esc="doc.contract_access_code or ''"/></td>
+                    <td style="width: 50%; text-align: right; font-size: 12pt;"><strong>CODE GERBEUR :</strong> <t t-esc="doc.contract_forklift_code or ''"/></td>
                 </tr>
             </table>
             
             <!-- ARTICLE 1 -->
-            <div style="background-color: #f5f5f5; padding: 4px 8px; margin: 6px 0 4px 0; border-left: 3px solid #c41e3a;">
-                <strong style="color: #c41e3a; font-size: 9pt;">1. Objet du Contrat</strong>
+            <div style="background-color: #f5f5f5; padding: 6px 10px; margin: 15px 0 7px 0; border-left: 4px solid #c41e3a;">
+                <strong style="color: #c41e3a; font-size: 12pt;">1. Objet du Contrat</strong>
             </div>
-            <p style="margin: 3px 0; font-size: 8pt;">Le présent contrat a pour objet la location d'un emplacement de garde-meubles désigné comme suit :</p>
-            <p style="margin: 3px 0; font-size: 8pt;">
+            <p style="margin: 5px 0; font-size: 11.5pt;">Le présent contrat a pour objet la location d'un emplacement de garde-meubles désigné comme suit :</p>
+            <p style="margin: 5px 0; font-size: 11.5pt;">
                 <strong>Localisation :</strong> Rue de la Drève Boninnas 2, B-5021 BONINNE<br/>
                 <t t-foreach="doc.order_line" t-as="line">
                     <t t-if="line.product_id and line.product_id.recurring_invoice">
@@ -77,10 +77,10 @@
             </p>
             
             <!-- ARTICLE 2 -->
-            <div style="background-color: #f5f5f5; padding: 4px 8px; margin: 6px 0 4px 0; border-left: 3px solid #c41e3a;">
-                <strong style="color: #c41e3a; font-size: 9pt;">2. Durée et renouvellement</strong>
+            <div style="background-color: #f5f5f5; padding: 6px 10px; margin: 15px 0 7px 0; border-left: 4px solid #c41e3a;">
+                <strong style="color: #c41e3a; font-size: 12pt;">2. Durée et renouvellement</strong>
             </div>
-            <p style="margin: 3px 0; text-align: justify; font-size: 8pt;">
+            <p style="margin: 5px 0; text-align: justify; font-size: 11.5pt;">
                 Le présent bail est consenti moyennant un loyer principal de <strong><t t-esc="'%.2f' % doc.contract_monthly_rent"/> EUR TVAC</strong>, 
                 exigible au domicile du bailleur le 5 de chaque mois. Le paiement du premier loyer au prorata du nombre de jour 
                 du mois en cours sera honoré le 5 du mois qui suit la location. Le loyer peut être révisé par le bailleur, 
@@ -88,28 +88,28 @@
             </p>
             
             <!-- ARTICLE 3 -->
-            <div style="background-color: #f5f5f5; padding: 4px 8px; margin: 6px 0 4px 0; border-left: 3px solid #c41e3a;">
-                <strong style="color: #c41e3a; font-size: 9pt;">3. Paiement du loyer</strong>
+            <div style="background-color: #f5f5f5; padding: 6px 10px; margin: 15px 0 7px 0; border-left: 4px solid #c41e3a;">
+                <strong style="color: #c41e3a; font-size: 12pt;">3. Paiement du loyer</strong>
             </div>
-            <p style="margin: 3px 0; font-size: 8pt;">
+            <p style="margin: 5px 0; font-size: 11.5pt;">
                 Le loyer de <strong><t t-esc="'%.2f' % doc.contract_monthly_rent"/> EUR TVAC</strong> est payable le 5 de chaque mois. 
                 Une révision annuelle du loyer est possible en fonction de l'indice à la consommation.
             </p>
             
             <!-- ARTICLE 4 -->
-            <div style="background-color: #f5f5f5; padding: 4px 8px; margin: 6px 0 4px 0; border-left: 3px solid #c41e3a;">
-                <strong style="color: #c41e3a; font-size: 9pt;">4. Provisions et charges</strong>
+            <div style="background-color: #f5f5f5; padding: 6px 10px; margin: 15px 0 7px 0; border-left: 4px solid #c41e3a;">
+                <strong style="color: #c41e3a; font-size: 12pt;">4. Provisions et charges</strong>
             </div>
-            <p style="margin: 3px 0; text-align: justify; font-size: 8pt;">
+            <p style="margin: 5px 0; text-align: justify; font-size: 11.5pt;">
                 Les charges (Frais de dossier unique) sont fixées forfaitairement à <strong>15 EUR</strong> et les autres provisions, 
                 si mentionnées dans les conditions générales sont révisables chaque année.
             </p>
             
             <!-- ARTICLE 5 -->
-            <div style="background-color: #f5f5f5; padding: 4px 8px; margin: 6px 0 4px 0; border-left: 3px solid #c41e3a;">
-                <strong style="color: #c41e3a; font-size: 9pt;">5. Dépôt de garantie</strong>
+            <div style="background-color: #f5f5f5; padding: 6px 10px; margin: 15px 0 7px 0; border-left: 4px solid #c41e3a;">
+                <strong style="color: #c41e3a; font-size: 12pt;">5. Dépôt de garantie</strong>
             </div>
-            <p style="margin: 3px 0; text-align: justify; font-size: 8pt;">
+            <p style="margin: 5px 0; text-align: justify; font-size: 11.5pt;">
                 À la signature des présentes, le preneur verse au bailleur l'équivalent de deux mois de loyer 
                 <strong><t t-esc="'%.2f' % doc.contract_deposit_amount"/> EUR</strong> à titre de dépôt de garantie et de caution 
                 pour les équipements d'accès au local garde-meubles. Cette somme est à verser au compte 
@@ -117,30 +117,30 @@
             </p>
             
             <!-- ARTICLE 6 -->
-            <div style="background-color: #f5f5f5; padding: 4px 8px; margin: 6px 0 4px 0; border-left: 3px solid #c41e3a;">
-                <strong style="color: #c41e3a; font-size: 9pt;">6. Retard de paiement - Frais de rappel</strong>
+            <div style="background-color: #f5f5f5; padding: 6px 10px; margin: 15px 0 7px 0; border-left: 4px solid #c41e3a;">
+                <strong style="color: #c41e3a; font-size: 12pt;">6. Retard de paiement - Frais de rappel</strong>
             </div>
-            <p style="margin: 3px 0; text-align: justify; font-size: 8pt;">
+            <p style="margin: 5px 0; text-align: justify; font-size: 11.5pt;">
                 En cas de non-paiement à l'échéance convenue, un montant forfaitaire de 20 euros sera automatiquement 
                 appliqué à titre de frais de rappel. Ce montant sera dû de plein droit, sans qu'aucun rappel ne soit 
                 nécessaire, et viendra s'ajouter au solde impayé.
             </p>
             
-            <div style="text-align: center; margin-top: 15px; font-size: 8pt;">1</div>
+            <div style="text-align: center; margin-top: 15px; font-size: 11.5pt;">1</div>
             
             <!-- SAUT DE PAGE -->
             <div style="page-break-before: always;"></div>
             
             <!-- EN-TÊTE PAGE 2 -->
             <div style="text-align: center; margin-bottom: 10px;">
-                <img t-if="company.logo" t-att-src="image_data_uri(company.logo)" style="max-height: 40px;" alt="Logo"/>
+                <img t-if="company.logo" t-att-src="image_data_uri(company.logo)" style="max-height: 65px;" alt="Logo"/>
             </div>
             
             <!-- ARTICLE 7 -->
-            <div style="background-color: #f5f5f5; padding: 4px 8px; margin: 6px 0 4px 0; border-left: 3px solid #c41e3a;">
-                <strong style="color: #c41e3a; font-size: 9pt;">7. Code d'accès et sécurisation du box</strong>
+            <div style="background-color: #f5f5f5; padding: 6px 10px; margin: 15px 0 7px 0; border-left: 4px solid #c41e3a;">
+                <strong style="color: #c41e3a; font-size: 12pt;">7. Code d'accès et sécurisation du box</strong>
             </div>
-            <p style="margin: 3px 0; text-align: justify; font-size: 8pt;">
+            <p style="margin: 5px 0; text-align: justify; font-size: 11.5pt;">
                 Un code d'accès personnel et unique est attribué au client lors de la signature du contrat. Ce code est 
                 strictement confidentiel et placé sous la seule responsabilité du client. Tout partage ou transfert de ce code à un tiers, 
                 pour quelque raison que ce soit, engage la responsabilité du client en cas de dommages, pertes ou intrusions.
@@ -150,10 +150,10 @@
             </p>
             
             <!-- ARTICLE 8 -->
-            <div style="background-color: #f5f5f5; padding: 4px 8px; margin: 6px 0 4px 0; border-left: 3px solid #c41e3a;">
-                <strong style="color: #c41e3a; font-size: 9pt;">8. Matériel de transport et de levage</strong>
+            <div style="background-color: #f5f5f5; padding: 6px 10px; margin: 15px 0 7px 0; border-left: 4px solid #c41e3a;">
+                <strong style="color: #c41e3a; font-size: 12pt;">8. Matériel de transport et de levage</strong>
             </div>
-            <p style="margin: 3px 0; text-align: justify; font-size: 8pt;">
+            <p style="margin: 5px 0; text-align: justify; font-size: 11.5pt;">
                 La société met à disposition, sur le site du garde-meubles, du matériel de transport et de levage 
                 (chariots, diables, plateaux roulants, etc.) afin de faciliter le déplacement des biens.
                 Le client reconnaît que ce matériel est mis à disposition à titre gracieux et temporaire, et s'engage 
@@ -164,10 +164,10 @@
             </p>
             
             <!-- ARTICLE 9 -->
-            <div style="background-color: #f5f5f5; padding: 4px 8px; margin: 6px 0 4px 0; border-left: 3px solid #c41e3a;">
-                <strong style="color: #c41e3a; font-size: 9pt;">9. Conditions générales</strong>
+            <div style="background-color: #f5f5f5; padding: 6px 10px; margin: 15px 0 7px 0; border-left: 4px solid #c41e3a;">
+                <strong style="color: #c41e3a; font-size: 12pt;">9. Conditions générales</strong>
             </div>
-            <p style="margin: 3px 0; text-align: justify; font-size: 8pt;">
+            <p style="margin: 5px 0; text-align: justify; font-size: 11.5pt;">
                 Le locataire reconnaît avoir pris connaissance des présentes conditions générales (cfr. site internet) 
                 et en accepte l'intégralité des termes. Le locataire s'engage à prévenir le bailleur exclusivement par mail 
                 au minimum 15 jours avant la date prévue de libération de son box. À défaut, des frais de prolongation 
@@ -179,27 +179,27 @@
             </p>
             
             <!-- ARTICLE 10 - SIGNATURES -->
-            <div style="background-color: #f5f5f5; padding: 4px 8px; margin: 6px 0 4px 0; border-left: 3px solid #c41e3a;">
-                <strong style="color: #c41e3a; font-size: 9pt;">10. Signatures</strong>
+            <div style="background-color: #f5f5f5; padding: 6px 10px; margin: 15px 0 7px 0; border-left: 4px solid #c41e3a;">
+                <strong style="color: #c41e3a; font-size: 12pt;">10. Signatures</strong>
             </div>
-            <p style="margin-top: 15px; font-size: 8pt;">
+            <p style="margin-top: 15px; font-size: 11.5pt;">
                 Fait en double exemplaire à <t t-esc="doc.contract_signature_location or 'Boninne'"/>, 
                 le <t t-if="doc.contract_signature_date"><t t-esc="doc.contract_signature_date.strftime('%d / %m / %Y')"/></t><t t-else="">___ / ___ / ______</t>
             </p>
-            <p style="font-size: 8pt;">
+            <p style="font-size: 11.5pt;">
                 Dépôt des effets, le <t t-if="doc.contract_deposit_date"><t t-esc="doc.contract_deposit_date.strftime('%d / %m / %Y')"/></t><t t-else="">___ / ___ / ______</t>
             </p>
-            <table style="width: 100%; margin-top: 30px;">
+            <table style="width: 100%; margin-top: 28px; page-break-inside: avoid;">
                 <tr>
-                    <td style="width: 50%; text-align: center; font-size: 9pt;">
+                    <td style="width: 50%; text-align: center; font-size: 12pt;">
                         <strong>Le Bailleur</strong><br/><br/><br/><br/>______________________
                     </td>
-                    <td style="width: 50%; text-align: center; font-size: 9pt;">
+                    <td style="width: 50%; text-align: center; font-size: 12pt;">
                         <strong>Le Preneur</strong><br/><br/><br/><br/>______________________
                     </td>
                 </tr>
             </table>
-            <div style="text-align: center; margin-top: 20px; font-size: 8pt;">2</div>
+            <div style="text-align: center; margin-top: 20px; font-size: 11.5pt;">2</div>
         </div>
     </template>
 </odoo>
