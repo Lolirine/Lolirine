@@ -25,11 +25,11 @@
         </tr>
         <tr>
             <td style="padding: 5px 15px; border: 1px solid #ddd;"><strong>Montant total</strong></td>
-            <td style="padding: 5px 15px; border: 1px solid #ddd;"><t t-out="&#34;%.2f&#34;|format(object.total_amount)"/> €</td>
+            <td style="padding: 5px 15px; border: 1px solid #ddd;"><t t-out="&#34;%.2f&#34; % (object.total_amount)"/> €</td>
         </tr>
         <tr>
             <td style="padding: 5px 15px; border: 1px solid #ddd;"><strong>Reste dû</strong></td>
-            <td style="padding: 5px 15px; border: 1px solid #ddd; color: #c00;"><t t-out="&#34;%.2f&#34;|format(object.amount_due)"/> €</td>
+            <td style="padding: 5px 15px; border: 1px solid #ddd; color: #c00;"><t t-out="&#34;%.2f&#34; % (object.amount_due)"/> €</td>
         </tr>
         <tr>
             <td style="padding: 5px 15px; border: 1px solid #ddd;"><strong>Échéance</strong></td>
@@ -150,7 +150,7 @@
     
     <p>Conformément aux dispositions de votre contrat de bail et à la législation en vigueur, nous procédons à l'indexation annuelle de votre loyer.</p>
     
-    <p><strong>Nouveau loyer mensuel : <t t-out="&#34;%.2f&#34;|format(object.rent_amount)"/> €</strong></p>
+    <p><strong>Nouveau loyer mensuel : <t t-out="&#34;%.2f&#34; % (object.rent_amount)"/> €</strong></p>
     
     <p>Cette indexation prend effet à compter du <t t-out="object.last_indexation_date"/>.</p>
     
