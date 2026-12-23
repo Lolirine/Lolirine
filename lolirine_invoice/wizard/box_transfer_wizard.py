@@ -668,6 +668,8 @@ class LolirineBoxTransferWizard(models.TransientModel):
             'final_message': self._build_final_message(invoice, new_sub, email_sent),
             'confirmation_step': 'done',
         })
+        if self.contract_mode == 'same_contract':
+            self._remove_old_line()
         return self._reload_view()
 
     # ------------------------------------------------------------------ #
@@ -714,31 +716,41 @@ class LolirineBoxTransferWizard(models.TransientModel):
         return self.env['account.move'].create(vals)
 
     def _apply_same_contract(self):
-        """Remplace la ligne du box sur le contrat existant."""
+        """Ajoute la ligne du nouveau box sur le contrat existant.
+
+        L'ancienne ligne n'est retiree qu'a la toute fin (_remove_old_line) :
+        elle est obligatoire sur l'assistant, donc la supprimer ici
+        supprimait aussi l'assistant et le transfert s'arretait en erreur.
+        Le controle de disponibilite ne vise que les AUTRES contrats : les
+        deux box peuvent cohabiter le temps de l'operation.
+        """
         sub = self.subscription_id
-        sol = self.old_order_line_id
-        # Lire les taxes AVANT toute suppression : le repli sur l'ancienne
-        # ligne renverrait vide apres unlink.
-        tax_ids = self._new_box_taxes().ids
-
-        # Ordre critique : retirer avant d'ajouter, sinon la contrainte
-        # lolirine_storage_availability voit deux box en conflit.
-        try:
-            sol.unlink()
-        except Exception:
-            # Ligne deja facturee : Odoo refuse la suppression, on neutralise.
-            sol.write({'product_uom_qty': 0})
-            _logger.info("Ligne %s non supprimable, quantite mise a 0", sol.id)
-
         sub.order_line = [(0, 0, {
             'product_id': self.new_box_product_id.id,
             'name': self.new_box_product_id.display_name,
             'product_uom_qty': 1,
             'price_unit': self.new_price_unit,
-            'tax_ids': [(6, 0, tax_ids)],
+            'tax_ids': [(6, 0, self._new_box_taxes().ids)],
         })]
         sub.write({'next_invoice_date': self.next_invoice_date_after})
         return sub
+
+    def _remove_old_line(self):
+        """Retire du contrat la ligne du box quitte (mode meme contrat)."""
+        sol = self.old_order_line_id
+        new_line = self.subscription_id.order_line.filtered(
+            lambda l: l.product_id == self.new_box_product_id and l != sol)[-1:]
+        # Detacher l'assistant avant la suppression, sinon il disparait avec.
+        self.prorata_line_ids.write({'order_line_id': False})
+        self.old_order_line_id = new_line
+        self.flush_recordset()
+        try:
+            with self.env.cr.savepoint():
+                sol.unlink()
+        except Exception:
+            # Suppression refusee par Odoo : on neutralise la ligne.
+            sol.write({'product_uom_qty': 0})
+            _logger.info("Ligne %s non supprimable, quantite mise a 0", sol.id)
 
     def _apply_new_contract(self):
         """Cloture l'ancien contrat et en cree un nouveau pour le box repris."""
