@@ -113,7 +113,7 @@
                 À la signature des présentes, le preneur verse au bailleur l'équivalent de deux mois de loyer 
                 <strong><t t-esc="'%.2f' % doc.contract_deposit_amount"/> EUR</strong> à titre de dépôt de garantie et de caution 
                 pour les équipements d'accès au local garde-meubles. Cette somme est à verser au compte 
-                <strong>SRL LOLIRINE - Caution BE30 7320 8038 9611</strong>.
+                <strong>SRL LOLIRINE - Caution BE82 7320 5356 5168</strong>.
             </p>
             
             <!-- ARTICLE 6 -->
