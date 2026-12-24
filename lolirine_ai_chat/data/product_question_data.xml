@@ -14,7 +14,7 @@
         <field name="name">Question produit : réponse publiée</field>
         <field name="model_id" ref="model_lolirine_product_question"/>
         <field name="subject">Réponse à votre question sur {{ object.product_tmpl_id.name }}</field>
-        <field name="email_from">{{ (object.website_id.company_id.email_formatted or user.email_formatted) }}</field>
+        <field name="email_from">Lolirine Pool Store &lt;info@lolirinepoolstore.be&gt;</field>
         <field name="email_to">{{ object.email }}</field>
         <field name="lang">{{ object.lang }}</field>
         <field name="auto_delete" eval="True"/>

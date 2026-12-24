@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_lolirine_telegram_reponse_list" model="ir.ui.view">
+        <field name="name">lolirine.telegram.reponse.list</field>
+        <field name="model">lolirine.telegram.reponse</field>
+        <field name="arch" type="xml">
+            <list string="Réponses Telegram" create="0" edit="0" decoration-muted="state in ('ignore', 'publicite')">
+                <field name="create_date" string="Reçue le"/>
+                <field name="client"/>
+                <field name="lead_id"/>
+                <field name="question_id"/>
+                <field name="texte" optional="show"/>
+                <field name="erreur" optional="show"/>
+                <field name="date_reponse" optional="hide"/>
+                <field name="state" widget="badge" decoration-success="state == 'envoye'"
+                       decoration-warning="state == 'attente'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_lolirine_telegram_reponse" model="ir.actions.act_window">
+        <field name="name">Réponses Telegram</field>
+        <field name="res_model">lolirine.telegram.reponse</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_lolirine_telegram_reponse" name="Réponses Telegram" parent="menu_ai_chat_root"
+              action="action_lolirine_telegram_reponse" sequence="6" groups="base.group_system"/>
+</odoo>

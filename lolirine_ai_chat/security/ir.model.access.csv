@@ -9,3 +9,4 @@ access_ai_chat_knowledge_admin,ai.chat.knowledge.admin,model_ai_chat_knowledge,b
 access_ai_chat_knowledge_user,ai.chat.knowledge.user,model_ai_chat_knowledge,base.group_user,1,0,0,0
 access_lolirine_product_question_admin,lolirine.product.question.admin,model_lolirine_product_question,base.group_system,1,1,1,1
 access_lolirine_product_question_user,lolirine.product.question.user,model_lolirine_product_question,base.group_user,1,1,1,0
+access_lolirine_telegram_reponse_admin,lolirine.telegram.reponse.admin,model_lolirine_telegram_reponse,base.group_system,1,1,1,1
