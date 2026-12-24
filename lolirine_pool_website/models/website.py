@@ -51,6 +51,26 @@ class Website(models.Model):
             pass
         return super()._search_with_fuzzy(search_type, search, limit, order, options)
 
+    # Champs dont les mots servent à proposer un terme proche après une faute
+    # de frappe. Les descriptions (longues, en trois langues) sont laissées de
+    # côté : les parcourir prenait plus de 10 s pour une recherche sans résultat.
+    FUZZY_CHAMPS_LEGERS = ('name', 'default_code')
+
+    def _search_find_fuzzy_term(self, search_details, search, limit=1000, word_list=None):
+        try:
+            if (self.id == 6 or self.is_pool_website) and not word_list:
+                legers = []
+                for detail in search_details:
+                    champs = [c for c in detail.get('search_fields', [])
+                              if c in self.FUZZY_CHAMPS_LEGERS]
+                    if champs:
+                        legers.append(dict(detail, search_fields=champs))
+                if legers:
+                    search_details = legers
+        except Exception:
+            pass
+        return super()._search_find_fuzzy_term(search_details, search, limit=limit, word_list=word_list)
+
     def _get_pool_categories(self):
         """Retourne les catégories piscine publiées"""
         return self.env['pool.website.category'].search([

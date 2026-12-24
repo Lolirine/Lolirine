@@ -292,7 +292,28 @@
         }
     }
 
+    /* La barre de recherche de l'en-tete envoie vers la boutique (/shop?search=)
+     * et non vers la recherche generale du site (/website/search), qui parcourt
+     * pages, categories et produits et repond 3 a 4 fois plus lentement. */
+    function searchToShop() {
+        document.querySelectorAll("header form.o_searchbar_form").forEach(function (form) {
+            if (form.dataset.lpShop) {
+                return;
+            }
+            form.dataset.lpShop = "1";
+            var action = form.getAttribute("action") || "";
+            if (action.indexOf("/website/search") !== -1) {
+                form.setAttribute("action", action.replace("/website/search", "/shop"));
+            }
+            var input = form.querySelector('input[name="search"]');
+            if (input) {
+                input.setAttribute("data-search-type", "products");
+            }
+        });
+    }
+
     function buildSearchScope() {
+        searchToShop();
         if (!context || !context.categories || !context.categories.length) {
             return;
         }
@@ -315,7 +336,7 @@
                 var input = form.querySelector('input[name="search"]');
                 var query = input ? input.value.trim() : "";
                 if (!select.value || !query) {
-                    return; // recherche generale : comportement d'origine
+                    return; // tous les rayons : le formulaire part vers /shop
                 }
                 ev.preventDefault();
                 window.location.href =
@@ -1690,6 +1711,9 @@
             })
             .catch(function () {});
         document.addEventListener("lp-price-mode", safe(applyTilePriceMode));
+        if (!inEditor()) {
+            safe(searchToShop)();
+        }
         getJSON(L("/lolirine_nav/context"))
             .then(function (data) {
                 context = data || {};
