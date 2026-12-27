@@ -232,7 +232,10 @@ class StorageBox(models.Model):
         return False
     
     def get_box_details(self):
-        """Retourne les détails du box pour l'affichage web"""
+        """Retourne les détails du box pour l'affichage web.
+
+        Lu par des visiteurs non connectés : ne jamais y ajouter de donnée du locataire
+        (nom, contact, contrat)."""
         self.ensure_one()
         date_available_str = ''
         if self.date_available:
@@ -259,7 +262,6 @@ class StorageBox(models.Model):
             'description': self.description or '',
             'aisle': self.aisle or 'left',
             'date_available': date_available_str,
-            'current_customer': self.current_customer_name or '',
         }
     
     @api.model
