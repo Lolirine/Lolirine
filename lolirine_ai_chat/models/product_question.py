@@ -10,6 +10,8 @@ from odoo.exceptions import UserError
 _logger = logging.getLogger(__name__)
 
 API_URL = 'https://api.anthropic.com/v1/messages'
+# Le modèle réfléchit avant d'écrire et cette réflexion compte dans la limite : trop bas, la réponse est coupée.
+MAX_TOKENS = 3000
 P = 'lolirine_ai_chat.'
 
 CONSIGNE = (
@@ -21,6 +23,8 @@ CONSIGNE = (
     "caractéristique, une compatibilité, un délai, un stock ou un prix.\n"
     "- Si l'information manque, commence la réponse par « [À VÉRIFIER] » puis propose une réponse prudente "
     "(par exemple : « Nous vérifions auprès du fabricant et revenons vers vous »).\n"
+    "- Si la question est ambiguë ou très abrégée, dis en une phrase comment tu la comprends et demande les "
+    "précisions utiles. Ne recopie pas une valeur de la fiche qui concerne un autre modèle ou toute la gamme.\n"
     "- Ne cite aucun autre vendeur. Pas de liens sauf ceux de la fiche.\n"
     "- Réponds uniquement par le texte de la réponse."
 )
@@ -108,7 +112,7 @@ class ProductQuestion(models.Model):
             lignes.append('Catégories : %s' % ', '.join(t.public_categ_ids.mapped('display_name')))
         for ligne in t.attribute_line_ids:
             lignes.append('%s : %s' % (ligne.attribute_id.name, ', '.join(ligne.value_ids.mapped('name'))))
-        for champ in ('description_ecommerce', 'description_sale', 'website_description'):
+        for champ in ('description_ecommerce', 'x_specs_techniques', 'description_sale', 'website_description'):
             if champ in t._fields and t[champ]:
                 lignes.append(texte_brut(t[champ]))
         anciennes = self.search([('product_tmpl_id', '=', t.id), ('state', '=', 'publiee'), ('id', '!=', self.id)],
@@ -139,7 +143,7 @@ class ProductQuestion(models.Model):
                 resp = requests.post(API_URL, timeout=60, headers={
                     'Content-Type': 'application/json', 'x-api-key': api_key, 'anthropic-version': '2023-06-01',
                 }, json={
-                    'model': modele, 'max_tokens': 500, 'system': CONSIGNE,
+                    'model': modele, 'max_tokens': MAX_TOKENS, 'system': CONSIGNE,
                     'messages': [{'role': 'user', 'content': '%s\n\nQUESTION DU VISITEUR :\n%s' % (
                         rec._contexte_produit(), rec.question)}],
                 })
@@ -147,6 +151,8 @@ class ProductQuestion(models.Model):
                 if resp.status_code != 200:
                     raise ValueError(str(data.get('error', data))[:200])
                 texte = '\n'.join(b['text'] for b in data.get('content', []) if b.get('type') == 'text').strip()
+                if data.get('stop_reason') == 'max_tokens' or not texte:
+                    raise ValueError("réponse de l'IA incomplète")
             except Exception as e:
                 _logger.warning('Question produit %s : brouillon IA impossible (%s)', rec.id, e)
                 rec.erreur_ia = str(e)[:250]
