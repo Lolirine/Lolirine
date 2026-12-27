@@ -2,9 +2,11 @@ import json
 import logging
 import time
 import uuid
+from datetime import timedelta
+
 import requests
 
-from odoo import http
+from odoo import fields, http
 from odoo.http import request
 
 _logger = logging.getLogger(__name__)
@@ -67,7 +69,31 @@ class StorageChatController(http.Controller):
         conv = Conv.search([('name', '=', session_id), ('state', '=', 'active')], limit=1)
         if conv and conv.message_count >= max_per_session * 2:
             return False
-        return True
+        return self._sous_plafonds('storage.chat.message')
+
+    def _sous_plafonds(self, modele):
+        """Plafonds de messages par visiteur (adresse IP) et pour tout le site : le numéro de
+        session vient du navigateur, il ne suffit donc pas à limiter le coût de l'IA."""
+        def plafond(cle, defaut):
+            try:
+                return int(self._get_param(cle, str(defaut)))
+            except (TypeError, ValueError):
+                return defaut
+        Msg = request.env[modele].sudo()
+        maintenant = fields.Datetime.now()
+        jour = [('role', '=', 'user'), ('create_date', '>=', maintenant - timedelta(days=1))]
+        if Msg.search_count(jour) >= plafond('max_messages_jour_site', 400):
+            _logger.warning('Chat IA : plafond journalier du site atteint (%s)', modele)
+            return False
+        ip = request.httprequest.remote_addr or ''
+        if ':' in ip:   # IPv6 : un visiteur dispose de tout le préfixe /64
+            visiteur = [('conversation_id.ip_address', '=like', ':'.join(ip.split(':')[:4]) + ':%')]
+        else:
+            visiteur = [('conversation_id.ip_address', '=', ip)]
+        if Msg.search_count(jour + visiteur) >= plafond('max_messages_jour_visiteur', 80):
+            return False
+        heure = [('role', '=', 'user'), ('create_date', '>=', maintenant - timedelta(hours=1))]
+        return Msg.search_count(heure + visiteur) < plafond('max_messages_heure_visiteur', 30)
 
     @http.route('/storage_chat/config', type='jsonrpc', auth='public', website=True)
     def get_config(self):
@@ -99,7 +125,7 @@ class StorageChatController(http.Controller):
         if not session_id:
             session_id = str(uuid.uuid4())
         if not self._check_rate_limit(session_id):
-            return {'error': 'Limite de messages atteinte pour cette session.'}
+            return {'error': 'Limite de messages atteinte. Réessayez plus tard ou appelez-nous au 0497/44.41.46.'}
 
         model_name = self._get_param('model', MODELE_DEFAUT) or MODELE_DEFAUT
         model_name = MODELES_RETIRES.get(model_name, model_name)
@@ -109,8 +135,9 @@ class StorageChatController(http.Controller):
         messages = []
         if conversation_history and isinstance(conversation_history, list):
             for msg in conversation_history[-20:]:
-                if msg.get('role') in ('user', 'assistant') and msg.get('content'):
-                    messages.append({'role': msg['role'], 'content': msg['content']})
+                if isinstance(msg, dict) and msg.get('role') in ('user', 'assistant') \
+                        and isinstance(msg.get('content'), str) and msg['content'].strip():
+                    messages.append({'role': msg['role'], 'content': msg['content'][:6000]})
         if not messages or messages[-1].get('content') != message:
             messages.append({'role': 'user', 'content': message})
 
