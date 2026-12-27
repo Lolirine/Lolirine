@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Panier : équivalent validé par le gérant, proposé au client avec deux boutons -->
+    <template id="cart_equivalent" name="Pool Store : équivalent proposé au panier"
+              inherit_id="website_sale.cart" priority="75">
+        <xpath expr="//t[@t-call='website_sale.cart_lines']" position="before">
+            <t t-if="website.id == 6 and website_sale_order and website_sale_order.order_line">
+                <div t-foreach="website_sale_order._pool_propositions_client()" t-as="eqv"
+                     class="lp-equiv mb-3 o_not_editable" contenteditable="false" translate="no">
+                    <div class="lp-equiv-titre"><i class="fa fa-exchange me-2" aria-hidden="true"/><t t-out="eqv['t']['titre']"/></div>
+                    <p class="mb-2" t-out="eqv['intro']"/>
+                    <div class="d-flex gap-3 align-items-start">
+                        <img t-att-src="eqv['image']" t-att-alt="eqv['nom']" loading="lazy"/>
+                        <div class="flex-fill">
+                            <a t-att-href="eqv['url']" class="fw-bold" t-out="eqv['nom']"/>
+                            <div><strong t-out="eqv['prix']"/> <span class="small text-muted" t-out="eqv['t']['piece']"/>
+                                <span class="lp-equiv-ecart" t-out="eqv['comparaison']"/></div>
+                            <div t-if="eqv['communs']" class="small"><t t-out="eqv['t']['communs']"/> : <t t-out="eqv['communs']"/></div>
+                            <div t-if="eqv['differences']" class="small"><t t-out="eqv['t']['differences']"/> : <t t-out="eqv['differences']"/></div>
+                        </div>
+                    </div>
+                    <form action="/shop/cart/equivalent" method="post" class="d-flex flex-wrap gap-2 mt-3">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <input type="hidden" name="line_id" t-att-value="eqv['ligne_id']"/>
+                        <input type="hidden" name="equivalence_id" t-att-value="eqv['equivalence_id']"/>
+                        <button type="submit" name="choix" value="accepter" class="btn btn-primary" t-out="eqv['t']['accepter']"/>
+                        <button type="submit" name="choix" value="refuser" class="btn btn-outline-secondary" t-out="eqv['t']['refuser']"/>
+                    </form>
+                </div>
+            </t>
+        </xpath>
+    </template>
+</odoo>

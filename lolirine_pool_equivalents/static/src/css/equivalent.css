@@ -1,0 +1,12 @@
+/* Équivalent proposé au panier (Pool Store uniquement) */
+html[data-website-id="6"] .lp-equiv {
+    padding: 1rem 1.1rem;
+    background: rgba(255, 255, 255, 0.86);
+    border: 1px solid #bae6fd;
+    border-radius: .9rem;
+    box-shadow: 0 6px 20px rgba(31, 38, 135, 0.08);
+}
+html[data-website-id="6"] .lp-equiv-titre { font-weight: 700; color: #0b3a53; margin-bottom: .25rem; }
+html[data-website-id="6"] .lp-equiv-titre .fa { color: #0369a1; }
+html[data-website-id="6"] .lp-equiv img { width: 72px; height: 72px; object-fit: contain; flex-shrink: 0; background: #fff; border-radius: .5rem; }
+html[data-website-id="6"] .lp-equiv-ecart { margin-left: .5rem; font-size: .875rem; color: #0b3a53; }

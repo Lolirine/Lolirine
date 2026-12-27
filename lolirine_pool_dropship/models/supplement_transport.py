@@ -27,6 +27,10 @@ SCP_ADRESSE_PRIVEE = 19.10      # livraison adresse privée (envoi direct au cli
 SCP_ENERGIE = 4.50              # surcharge énergétique par livraison sortante (depuis le 01/08/2026)
 SCP_GESTION_ADR = 22.50         # frais de gestion et logistique, uniquement s'il y a de l'ADR
 
+# Allforpools (Quentin) : bpost Domestic 24h Pro en Belgique, 23 € par envoi aux Pays-Bas
+AFP_PORT = 18.0
+AFP_PORT_PAYS = {'NL': 23.0}
+
 
 class ProductTemplateSupplementTransport(models.Model):
     _inherit = 'product.template'
@@ -118,9 +122,11 @@ class DeliveryCarrierSupplementTransport(models.Model):
     # Estimation du coût fournisseur
     # ------------------------------------------------------------------
     @api.model
-    def _pool_frais_fournisseur(self, bareme, net, lines):
-        """Coût HT estimé d'un envoi direct au client pour un groupe d'articles."""
-        tmpls = lines.mapped('product_id.product_tmpl_id')
+    def _pool_frais_fournisseur(self, bareme, net, lines, tmpls=None, pays=None):
+        """Coût HT estimé d'un envoi direct au client pour un groupe d'articles.
+        `tmpls` et `pays` permettent de simuler un panier (comparateur de fournisseurs)."""
+        if tmpls is None:
+            tmpls = lines.mapped('product_id.product_tmpl_id')
         if bareme == 'fluidra':
             if net < 150:
                 frais = 30.0
@@ -145,7 +151,8 @@ class DeliveryCarrierSupplementTransport(models.Model):
                 frais += SCP_GESTION_ADR
             return frais
         if bareme == 'afp':
-            return 18.0                                     # bpost Domestic 24h Pro
+            pays = pays or lines[:1].order_id.partner_shipping_id.country_id.code
+            return AFP_PORT_PAYS.get(pays, AFP_PORT)
         return 0.0
 
     @api.model
