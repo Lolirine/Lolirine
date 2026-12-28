@@ -27,7 +27,7 @@ class BuyPanelController(http.Controller):
         # le fournisseur, avec son délai réel.
         stock_reel = Liv._param('stock_reel', '') == 'True'
         qty = product.virtual_available if stock_reel else 0
-        delai = Liv.delai_fournisseur(tmpl)
+        delai = Liv.delai_fournisseur(tmpl, product)
         if stock_reel and qty > 0:
             delai = Liv._param('delai_stock', 1)
             stock_label = tr(lg, 'En stock', 'Op voorraad', 'In stock') if qty > 10 else tr(

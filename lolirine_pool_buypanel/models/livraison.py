@@ -89,13 +89,38 @@ class LolirineLivraison(models.AbstractModel):
             return default
 
     @api.model
-    def delai_fournisseur(self, tmpl):
-        """Délai (jours ouvrables) du fournisseur le plus rapide, sinon défaut."""
+    def _fournisseurs_principaux(self, tmpl, product=None):
+        """Lignes fournisseur réellement utilisées : la première applicable à la variante,
+        ou la première de chaque variante quand aucune n'est choisie."""
+        vus, lignes = set(), tmpl.seller_ids.browse()
+        for s in tmpl.seller_ids:
+            if not s.product_id:
+                # valable pour toutes les variantes : les lignes suivantes ne servent plus
+                return lignes | s
+            if product and s.product_id != product or s.product_id.id in vus:
+                continue
+            vus.add(s.product_id.id)
+            lignes |= s
+            if product:
+                return lignes
+        return lignes
+
+    @api.model
+    def delai_fournisseur(self, tmpl, product=None):
+        """Délai (jours ouvrables) du fournisseur qui livre l'article : le premier de la fiche.
+        Sans variante précise, le délai de la variante la plus lente. Sinon délai par défaut."""
+        infos = tmpl.dropship_supplier_ids.filtered(lambda s: s.is_active and (s.delay or 0) > 0) \
+            if 'dropship_supplier_ids' in tmpl._fields else []
         delais = []
-        if 'dropship_supplier_ids' in tmpl._fields:
-            delais = [s.delay for s in tmpl.dropship_supplier_ids if s.is_active and (s.delay or 0) > 0]
-        if not delais:
-            delais = [s.delay for s in tmpl.seller_ids if (s.delay or 0) > 0]
+        for ligne in self._fournisseurs_principaux(tmpl, product):
+            propres = [i.delay for i in infos if i.supplier_id == ligne.partner_id]
+            if propres:
+                delais.append(min(propres))
+            elif (ligne.delay or 0) > 0:
+                delais.append(ligne.delay)
+        if delais:
+            return max(delais)
+        delais = [i.delay for i in infos] or [s.delay for s in tmpl.seller_ids if (s.delay or 0) > 0]
         return min(delais) if delais else self._param('delai_defaut', 3)
 
     @api.model

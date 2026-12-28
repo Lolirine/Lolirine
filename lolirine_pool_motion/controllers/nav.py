@@ -296,7 +296,7 @@ class LolirineNav(http.Controller):
             return {}
         Liv = request.env["lolirine.livraison"].sudo()
         delais = [
-            Liv.delai_fournisseur(line.product_id.product_tmpl_id)
+            Liv.delai_fournisseur(line.product_id.product_tmpl_id, line.product_id)
             for line in self._order_lines(order)
         ]
         if not delais:
