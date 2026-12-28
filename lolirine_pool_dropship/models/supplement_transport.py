@@ -20,6 +20,7 @@ BAREMES = [
     ('scp', 'SCP Benelux 2026'),
     ('afp', 'Allforpools (bpost 24h)'),
     ('boospa', 'Boospa'),
+    ('poolcomet', 'Poolcomet'),
 ]
 
 # SCP Benelux 2026 (BE), page 434 du catalogue en ligne relue le 23/11/2026 :
@@ -35,6 +36,10 @@ AFP_PORT_PAYS = {'NL': 23.0}
 
 # Boospa : livraison standard vers la Belgique relevée sur le compte pro (décembre 2026)
 BOOSPA_PORT = 12.0
+
+# Poolcomet : port d'un colis standard vers la Belgique, 15 € TVAC sur le site, soit 12,40 € HT
+# (décembre 2026). Gratuit sur certains articles ; les pompes à chaleur coûtent 136,36 € HT.
+POOLCOMET_PORT = 12.40
 
 
 class ProductTemplateSupplementTransport(models.Model):
@@ -237,6 +242,8 @@ class DeliveryCarrierSupplementTransport(models.Model):
             return AFP_PORT_PAYS.get(pays, AFP_PORT)
         if bareme == 'boospa':
             return BOOSPA_PORT
+        if bareme == 'poolcomet':
+            return POOLCOMET_PORT
         return 0.0
 
     @api.model
