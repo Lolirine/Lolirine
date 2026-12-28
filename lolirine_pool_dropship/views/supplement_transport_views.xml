@@ -208,4 +208,13 @@
             <attribute name="t-if">(website.account_on_checkout != 'mandatory' or not website.is_public_user()) and show_shorter_cart_summary and website_sale_order._is_cart_ready()</attribute>
         </xpath>
     </template>
+    <!-- Flux Google Merchant Center : minimum d'achats obligatoire dans l'Union européenne -->
+    <template id="gmc_xml_minimum" name="Pool Store : minimum d'achats dans le flux Google" inherit_id="website_sale.gmc_xml">
+        <xpath expr="//*[@t-out=&quot;item['is_bundle']&quot;]" position="after">
+            <g:minimum_order_value xmlns:g="http://base.google.com/ns/1.0" t-if="item.get('minimum_order_value')">
+                <g:country t-out="item['minimum_order_value']['country']"/>
+                <g:price t-out="item['minimum_order_value']['price']"/>
+            </g:minimum_order_value>
+        </xpath>
+    </template>
 </odoo>
