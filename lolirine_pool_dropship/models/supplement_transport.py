@@ -99,6 +99,10 @@ class ResPartnerBaremePort(models.Model):
     pool_minimum_marques = fields.Char(
         "Marques à citer au client",
         help="Exemples de marques de ce fournisseur, cités au client pour l'aider à compléter son panier.")
+    pool_fermeture_debut = fields.Date(
+        "Fermé du", help="Premier jour de fermeture (congés, inventaire). Pendant la fermeture, le site compte "
+                         "la livraison à partir de la réouverture.")
+    pool_fermeture_fin = fields.Date("Fermé jusqu'au", help="Dernier jour de fermeture inclus.")
 
 
 class SaleOrderAppoint(models.Model):

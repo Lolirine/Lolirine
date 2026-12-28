@@ -49,6 +49,8 @@
                 <field name="pool_marge_min_livraison" invisible="not pool_bareme_port"/>
                 <field name="pool_minimum_panier" invisible="not pool_bareme_port"/>
                 <field name="pool_minimum_marques" invisible="not pool_minimum_panier"/>
+                <field name="pool_fermeture_debut" invisible="not pool_bareme_port"/>
+                <field name="pool_fermeture_fin" invisible="not pool_bareme_port"/>
             </xpath>
         </field>
     </record>

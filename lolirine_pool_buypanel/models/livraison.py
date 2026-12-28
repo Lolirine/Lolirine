@@ -106,18 +106,49 @@ class LolirineLivraison(models.AbstractModel):
         return lignes
 
     @api.model
-    def delai_fournisseur(self, tmpl, product=None):
-        """Délai (jours ouvrables) du fournisseur qui livre l'article : le premier de la fiche.
+    def _depart(self, maintenant=None):
+        """(maintenant à Bruxelles, premier jour de traitement, avant l'heure limite ?)."""
+        maintenant = maintenant or datetime.now(pytz.utc).astimezone(pytz.timezone('Europe/Brussels'))
+        aujourdhui = maintenant.date()
+        avant_limite = est_ouvrable(aujourdhui) and maintenant.hour < self._param('heure_limite', 14)
+        return maintenant, aujourdhui if avant_limite else ajouter_ouvrables(aujourdhui, 1), avant_limite
+
+    @api.model
+    def attente_fermeture(self, partner, maintenant=None):
+        """Jours ouvrables à attendre avant la réouverture du fournisseur (0 s'il est ouvert)."""
+        partner = partner.commercial_partner_id
+        if 'pool_fermeture_fin' not in partner._fields or not partner.pool_fermeture_fin:
+            return 0
+        depart = self._depart(maintenant)[1]
+        debut, fin = partner.pool_fermeture_debut, partner.pool_fermeture_fin
+        if depart > fin or (debut and depart < debut):
+            return 0
+        reouverture, jours = ajouter_ouvrables(fin, 1), 0
+        while depart < reouverture:
+            depart = ajouter_ouvrables(depart, 1)
+            jours += 1
+        return jours
+
+    @api.model
+    def fournisseur_ferme(self, tmpl, product=None):
+        return any(self.attente_fermeture(s.partner_id) for s in self._fournisseurs_principaux(tmpl, product))
+
+    @api.model
+    def delai_fournisseur(self, tmpl, product=None, maintenant=None):
+        """Délai (jours ouvrables) du fournisseur qui livre l'article : le premier de la fiche,
+        en attendant sa réouverture s'il est fermé.
         Sans variante précise, le délai de la variante la plus lente. Sinon délai par défaut."""
         infos = tmpl.dropship_supplier_ids.filtered(lambda s: s.is_active and (s.delay or 0) > 0) \
             if 'dropship_supplier_ids' in tmpl._fields else []
         delais = []
         for ligne in self._fournisseurs_principaux(tmpl, product):
             propres = [i.delay for i in infos if i.supplier_id == ligne.partner_id]
-            if propres:
-                delais.append(min(propres))
-            elif (ligne.delay or 0) > 0:
-                delais.append(ligne.delay)
+            delai = min(propres) if propres else (ligne.delay or 0)
+            attente = self.attente_fermeture(ligne.partner_id, maintenant)
+            if attente and not delai:
+                delai = self._param('delai_defaut', 3)
+            if delai > 0:
+                delais.append(delai + attente)
         if delais:
             return max(delais)
         delais = [i.delay for i in infos] or [s.delay for s in tmpl.seller_ids if (s.delay or 0) > 0]
@@ -128,11 +159,7 @@ class LolirineLivraison(models.AbstractModel):
         """Dates de livraison et compte à rebours avant l'heure limite (heure de Bruxelles)."""
         marge = self._param('marge_jours', 2) if marge is None else marge
         heure_limite = self._param('heure_limite', 14)
-        tz = pytz.timezone('Europe/Brussels')
-        maintenant = maintenant or datetime.now(pytz.utc).astimezone(tz)
-        aujourdhui = maintenant.date()
-        avant_limite = est_ouvrable(aujourdhui) and maintenant.hour < heure_limite
-        depart = aujourdhui if avant_limite else ajouter_ouvrables(aujourdhui, 1)
+        maintenant, depart, avant_limite = self._depart(maintenant)
         d_min = ajouter_ouvrables(depart, delai_min)
         d_max = ajouter_ouvrables(d_min, marge)
         minutes = 0

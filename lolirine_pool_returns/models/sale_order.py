@@ -67,9 +67,9 @@ class SaleOrder(models.Model):
             and l.product_id.type != 'service').mapped('product_id')
         if not produits:
             return None
-        delai = max(Liv.delai_fournisseur(p.product_tmpl_id, p) for p in produits)
         tz = pytz.timezone('Europe/Brussels')
         depuis = pytz.utc.localize(self.date_order).astimezone(tz)
+        delai = max(Liv.delai_fournisseur(p.product_tmpl_id, p, depuis) for p in produits)
         p = Liv.promesse(delai, maintenant=depuis)
         return p['min'], p['max']
 

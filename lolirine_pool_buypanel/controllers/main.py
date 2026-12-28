@@ -28,8 +28,9 @@ class BuyPanelController(http.Controller):
         stock_reel = Liv._param('stock_reel', '') == 'True'
         qty = product.virtual_available if stock_reel else 0
         delai = Liv.delai_fournisseur(tmpl, product)
+        ferme = Liv.fournisseur_ferme(tmpl, product)
         if stock_reel and qty > 0:
-            delai = Liv._param('delai_stock', 1)
+            delai, ferme = Liv._param('delai_stock', 1), False
             stock_label = tr(lg, 'En stock', 'Op voorraad', 'In stock') if qty > 10 else tr(
                 lg, 'Plus que %d en stock', 'Nog %d op voorraad', 'Only %d left in stock') % int(qty)
             stock_class = 'lp-stock-green' if qty > 10 else 'lp-stock-orange'
@@ -84,7 +85,8 @@ class BuyPanelController(http.Controller):
             'stock_qty':    int(qty),
             'stock_sub':    stock_sub,
             'delivery':     delivery_str,
-            'countdown':    promesse['compte_a_rebours'],
+            # fournisseur fermé : commander avant l'heure limite n'avance pas la livraison
+            'countdown':    '' if ferme else promesse['compte_a_rebours'],
             'franco_txt':   tr(lg, 'Offerte dès %s', 'Gratis vanaf %s', 'Free from %s') % Liv.franco_texte(request.website),
             'free_txt':     tr(lg, 'Offerte', 'Gratis', 'Free'),
             'free_badge':   tr(lg, 'GRATUITE', 'GRATIS', 'FREE'),

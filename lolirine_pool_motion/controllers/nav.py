@@ -302,7 +302,9 @@ class LolirineNav(http.Controller):
         if not delais:
             return {}
         promesse = Liv.promesse(max(delais))
-        return {"text": promesse["texte"], "countdown": promesse["compte_a_rebours"]}
+        ferme = any(Liv.fournisseur_ferme(line.product_id.product_tmpl_id, line.product_id)
+                    for line in self._order_lines(order))
+        return {"text": promesse["texte"], "countdown": "" if ferme else promesse["compte_a_rebours"]}
 
     @http.route("/lolirine_nav/checkout", type="http", auth="public",
                 website=True, methods=["GET"], sitemap=False)
