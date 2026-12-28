@@ -163,6 +163,11 @@
                 <ul class="mb-1 mt-2">
                     <li t-foreach="pool_mq['articles']" t-as="pool_art" t-out="pool_art"/>
                 </ul>
+                <div t-if="pool_mq['equivalent']" class="fw-bold mb-1">
+                    <t t-if="pool_lang == 'nl'">Een gelijkwaardig artikel zonder dit minimum wordt in uw winkelmandje voorgesteld.</t>
+                    <t t-elif="pool_lang == 'en'">An equivalent item without this minimum is suggested in your cart.</t>
+                    <t t-else="">Un article équivalent, sans ce minimum, vous est proposé dans votre panier.</t>
+                </div>
                 <div t-if="pool_mq['marques']">
                     <t t-if="pool_lang == 'nl'">Merken uit dit magazijn:</t>
                     <t t-elif="pool_lang == 'en'">Brands from this warehouse:</t>

@@ -80,13 +80,16 @@ class SaleOrder(models.Model):
 
     def _pool_groupes(self, remplacement=None):
         """Panier découpé par fournisseur : {fournisseur: [vente, coût, fiches]}.
-        `remplacement` = (ligne, article, prix HT) simule un échange."""
+        `remplacement` = (ligne, article, prix HT), ou une liste de ces échanges, simule un remplacement."""
         Carrier = self.env['delivery.carrier'].sudo()
         groupes = {}
+        if remplacement and not isinstance(remplacement, list):
+            remplacement = [remplacement]
+        echanges = {r[0]: r for r in remplacement or []}
         for line in self._pool_lignes_articles():
             product, vente = line.product_id, line.price_subtotal
-            if remplacement and remplacement[0] == line:
-                product, vente = remplacement[1], remplacement[2] * line.product_uom_qty
+            if line in echanges:
+                product, vente = echanges[line][1], echanges[line][2] * line.product_uom_qty
             product = product.sudo()
             partner = Carrier._pool_fournisseur_principal(product)
             g = groupes.setdefault(partner, [0.0, 0.0, self.env['product.template'].sudo()])
@@ -149,7 +152,9 @@ class SaleOrder(models.Model):
         """Meilleur équivalent validé de chaque ligne, quand il améliore la marge port compris.
 
         Prix proposé : celui de l'article demandé si la marge minimale du fournisseur est tenue,
-        sinon le prix du site de l'équivalent (jamais plus de 25 % au-dessus de l'article demandé)."""
+        sinon le prix du site de l'équivalent (au plus 25 % ou 2 € au-dessus de l'article demandé).
+        Un seul échange ne supprime pas le port du premier fournisseur quand plusieurs articles viennent
+        de lui : le gain est alors calculé sur l'ensemble des articles échangeables."""
         self.ensure_one()
         order = self.sudo()
         lignes = order._pool_lignes_articles().filtered(
@@ -165,9 +170,11 @@ class SaleOrder(models.Model):
         livraison = order._pool_livraison_estimee()
         gain_min = order._pool_gain_minimum()
         hausse = 1.0 + order._pool_parametre('hausse_max', 25.0) / 100.0
+        hausse_eur = order._pool_parametre('hausse_max_euros', 2.0)
         Carrier = self.env['delivery.carrier'].sudo()
         marge_actuelle = order._pool_marge(livraison=livraison)[0]
         propositions = []
+        groupes = {}
         for line in lignes:
             prix_actuel = line.price_subtotal / line.product_uom_qty
             meilleur = None
@@ -187,8 +194,9 @@ class SaleOrder(models.Model):
                 if not f_origine.pool_bareme_port or not f_nouveau.pool_bareme_port:
                     continue
                 prix_site = order._pool_prix_site(produit, line)
-                if prix_site <= 0 or prix_site > prix_actuel * hausse:
+                if prix_site <= 0 or prix_site > max(prix_actuel * hausse, prix_actuel + hausse_eur):
                     continue
+                groupes.setdefault((f_origine, f_nouveau), {}).setdefault(line, (eq, produit, prix_actuel, prix_site))
                 marge_min = f_nouveau.pool_marge_min_livraison or 20.0
                 prix = min(prix_actuel, prix_site)
                 marge, pct, _connu = order._pool_marge((line, produit, prix), livraison)
@@ -206,8 +214,41 @@ class SaleOrder(models.Model):
                     }
             if meilleur:
                 propositions.append(meilleur)
+        deja = {p['ligne'] for p in propositions}
+        for (_f_origine, f_nouveau), articles in sorted(groupes.items(), key=lambda g: -len(g[1])):
+            articles = {line: a for line, a in articles.items() if line not in deja}
+            if len(articles) < 2:
+                continue
+            marge_min = f_nouveau.pool_marge_min_livraison or 20.0
+            prix = {line: min(a[2], a[3]) for line, a in articles.items()}
+            marge, pct, _connu = order._pool_marge([(line, a[1], prix[line]) for line, a in articles.items()], livraison)
+            if pct < marge_min:
+                prix = {line: a[3] for line, a in articles.items()}
+                marge, pct, _connu = order._pool_marge(
+                    [(line, a[1], prix[line]) for line, a in articles.items()], livraison)
+            if marge - marge_actuelle < gain_min:
+                continue
+            for line, (eq, produit, _prix_actuel, prix_site) in articles.items():
+                deja.add(line)
+                propositions.append({
+                    'ligne': line, 'equivalence': eq, 'produit': produit, 'prix': prix[line], 'prix_site': prix_site,
+                    'gain': (marge - marge_actuelle) / len(articles), 'marge': marge, 'marge_pct': pct,
+                    'marge_actuelle': marge_actuelle, 'fournisseur': f_nouveau,
+                })
         propositions.sort(key=lambda p: -p['gain'])
         return propositions
+
+    def _pool_lignes_equivalent_en_attente(self):
+        """Lignes pour lesquelles un équivalent est proposé au panier et attend la réponse du client."""
+        lignes = super()._pool_lignes_equivalent_en_attente()
+        if self.state != 'draft':
+            return lignes
+        try:
+            for p in self._pool_propositions():
+                lignes |= p['ligne']
+        except Exception:
+            _logger.exception("Comparateur de fournisseurs : panier %s", self.name)
+        return lignes
 
     def _pool_propositions_client(self):
         """Propositions prêtes pour la page panier : aucun chiffre interne n'est transmis à la vue."""

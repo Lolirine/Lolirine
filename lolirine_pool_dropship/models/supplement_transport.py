@@ -121,11 +121,15 @@ class SaleOrderAppoint(models.Model):
             [('pool_appoint_minimum', '>', 0)], limit=1)
         return carrier.pool_appoint_minimum or 0.0
 
+    def _pool_lignes_equivalent_en_attente(self):
+        """Lignes dont un équivalent attend la réponse du client (complété par le comparateur de fournisseurs)."""
+        return self.env['sale.order.line'].sudo()
+
     def _pool_minimums_manquants(self):
         """Fournisseurs du panier dont le minimum d'achats n'est pas atteint.
 
         Le minimum ne joue que si le panier contient au moins un article exclusif à ce fournisseur ;
-        un article dont le client a refusé l'équivalent proposé est traité comme exclusif."""
+        un article dont le client a refusé l'équivalent proposé, ou n'a pas encore répondu, compte comme exclusif."""
         self.ensure_one()
         order = self.sudo()
         if not order.website_id:
@@ -145,7 +149,8 @@ class SaleOrderAppoint(models.Model):
             total = sum(lines.mapped('price_subtotal'))
             if order.currency_id.compare_amounts(total, partner.pool_minimum_panier) >= 0:
                 continue
-            exclusives = lines.filtered(
+            en_attente = lines & order._pool_lignes_equivalent_en_attente()
+            exclusives = en_attente | lines.filtered(
                 lambda l: not l.product_id.pool_autre_fournisseur
                 or ('pool_equivalence_refusee' in l._fields and l.pool_equivalence_refusee))
             if not exclusives:
@@ -155,6 +160,7 @@ class SaleOrderAppoint(models.Model):
                 'manque': order.currency_id.round(partner.pool_minimum_panier - total),
                 'articles': [n for n in lines.product_id.product_tmpl_id.with_context(
                     lang=self.env.lang).mapped('name')],
+                'equivalent': bool(en_attente),
                 'marques': partner.pool_minimum_marques or '',
             })
         return res
