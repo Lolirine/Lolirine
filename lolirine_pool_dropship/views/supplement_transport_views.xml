@@ -28,6 +28,17 @@
         </field>
     </record>
 
+    <record id="view_product_product_form_autre_fournisseur" model="ir.ui.view">
+        <field name="name">product.product.form.pool.autre.fournisseur</field>
+        <field name="model">product.product</field>
+        <field name="inherit_id" ref="product.product_normal_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='pool_appoint']" position="after">
+                <field name="pool_autre_fournisseur" invisible="not sale_ok"/>
+            </xpath>
+        </field>
+    </record>
+
     <record id="view_partner_form_bareme_port" model="ir.ui.view">
         <field name="name">res.partner.form.pool.bareme.port</field>
         <field name="model">res.partner</field>
@@ -36,6 +47,8 @@
             <xpath expr="//field[@name='category_id']" position="after">
                 <field name="pool_bareme_port" invisible="not is_company"/>
                 <field name="pool_marge_min_livraison" invisible="not pool_bareme_port"/>
+                <field name="pool_minimum_panier" invisible="not pool_bareme_port"/>
+                <field name="pool_minimum_marques" invisible="not pool_minimum_panier"/>
             </xpath>
         </field>
     </record>
@@ -67,6 +80,27 @@
                     </t>
                 </div>
             </t>
+            <t t-set="pool_min_four" t-value="product._pool_minimum_fiche()"/>
+            <div t-if="pool_min_four[0]" class="alert alert-info mt-3 mb-0 py-2 px-3 small" role="note">
+                <t t-set="pool_lang" t-value="(request.env.lang or 'fr_BE')[:2]"/>
+                <t t-set="pool_mf_ht" t-value="'%.0f' % pool_min_four[0]"/>
+                <t t-set="pool_mf_ttc" t-value="('%.2f' % (pool_min_four[0] * 1.21)).replace('.', ',')"/>
+                <t t-if="pool_lang == 'nl'">
+                    <strong>Verzending vanuit een partnermagazijn.</strong>
+                    <t t-if="not pool_min_four[1]">Afhankelijk van de gekozen uitvoering: bestelbaar</t><t t-else="">Bestelbaar</t>
+                    vanaf <t t-out="pool_mf_ht"/> € excl. btw (<t t-out="pool_mf_ttc"/> € incl. btw) aan artikelen uit dit magazijn.
+                </t>
+                <t t-elif="pool_lang == 'en'">
+                    <strong>Shipped from a partner warehouse.</strong>
+                    <t t-if="not pool_min_four[1]">Depending on the option chosen, can be ordered</t><t t-else="">Can be ordered</t>
+                    from <t t-out="pool_mf_ht"/> € excl. VAT (<t t-out="pool_mf_ttc"/> € incl. VAT) of items from this warehouse.
+                </t>
+                <t t-else="">
+                    <strong>Expédié depuis un entrepôt partenaire.</strong>
+                    <t t-if="not pool_min_four[1]">Selon la déclinaison choisie, commande</t><t t-else="">Commande</t>
+                    possible à partir de <t t-out="pool_mf_ht"/> € HTVA (<t t-out="pool_mf_ttc"/> € TVAC) d'articles de cet entrepôt.
+                </t>
+            </div>
         </xpath>
     </template>
 
@@ -102,6 +136,41 @@
                 <a href="/shop">Compléter mon panier</a>
             </t>
         </div>
+        <t t-foreach="order and order._pool_minimums_manquants() or []" t-as="pool_mq">
+            <div class="alert alert-warning mb-3 o_pool_appoint_alert" role="alert">
+                <t t-set="pool_lang" t-value="(request.env.lang or 'fr_BE')[:2]"/>
+                <t t-set="pool_min_ht" t-value="'%.0f' % pool_mq['minimum']"/>
+                <t t-set="pool_manque_ht" t-value="('%.2f' % pool_mq['manque']).replace('.', ',')"/>
+                <t t-set="pool_manque_ttc" t-value="('%.2f' % (pool_mq['manque'] * 1.21)).replace('.', ',')"/>
+                <t t-if="pool_lang == 'nl'">
+                    <strong>Minimumbedrag voor verzending niet bereikt.</strong>
+                    Deze artikelen vertrekken uit een partnermagazijn, dat verzendt vanaf
+                    <t t-out="pool_min_ht"/> € excl. btw. Er ontbreekt nog
+                    <strong><t t-out="pool_manque_ht"/> € excl. btw</strong> (<t t-out="pool_manque_ttc"/> € incl. btw) aan artikelen uit dit magazijn.
+                </t>
+                <t t-elif="pool_lang == 'en'">
+                    <strong>Minimum for shipping not reached.</strong>
+                    These items leave from a partner warehouse, which ships from
+                    <t t-out="pool_min_ht"/> € excl. VAT. You still need
+                    <strong><t t-out="pool_manque_ht"/> € excl. VAT</strong> (<t t-out="pool_manque_ttc"/> € incl. VAT) of items from this warehouse.
+                </t>
+                <t t-else="">
+                    <strong>Minimum d'expédition non atteint.</strong>
+                    Ces articles partent d'un entrepôt partenaire, qui expédie à partir de
+                    <t t-out="pool_min_ht"/> € HTVA. Il vous manque
+                    <strong><t t-out="pool_manque_ht"/> € HTVA</strong> (<t t-out="pool_manque_ttc"/> € TVAC) d'articles de cet entrepôt.
+                </t>
+                <ul class="mb-1 mt-2">
+                    <li t-foreach="pool_mq['articles']" t-as="pool_art" t-out="pool_art"/>
+                </ul>
+                <div t-if="pool_mq['marques']">
+                    <t t-if="pool_lang == 'nl'">Merken uit dit magazijn:</t>
+                    <t t-elif="pool_lang == 'en'">Brands from this warehouse:</t>
+                    <t t-else="">Marques de cet entrepôt :</t>
+                    <t t-out="pool_mq['marques']"/>.
+                </div>
+            </div>
+        </t>
     </template>
 
     <!-- Panier : même encadré au-dessus des lignes (le bouton « Commander » est grisé via _is_cart_ready) -->
@@ -119,7 +188,7 @@
               inherit_id="website_sale.delivery_form" priority="70">
         <xpath expr="//form[@id='o_delivery_form']/h4" position="after">
             <t t-set="pool_appoint_manque"
-               t-value="order and order.sudo()._pool_appoint_manque(order._pool_appoint_minimum()) or 0"/>
+               t-value="order and (order.sudo()._pool_appoint_manque(order._pool_appoint_minimum()) or len(order._pool_minimums_manquants())) or 0"/>
             <t t-call="lolirine_pool_dropship.appoint_minimum_alert"/>
         </xpath>
         <!-- Sous le minimum, aucun mode n'est commandable : la liste est masquée, l'encadré suffit -->

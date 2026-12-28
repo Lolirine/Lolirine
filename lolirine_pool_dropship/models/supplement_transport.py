@@ -13,11 +13,13 @@
    défaut), la différence est ajoutée aux frais de livraison du panier.
 """
 from odoo import _, api, fields, models
+from odoo.http import request
 
 BAREMES = [
     ('fluidra', 'Fluidra Benelux 2026'),
     ('scp', 'SCP Benelux 2026'),
     ('afp', 'Allforpools (bpost 24h)'),
+    ('boospa', 'Boospa'),
 ]
 
 # SCP Benelux 2026 (BE), page 434 du catalogue en ligne relue le 23/11/2026 :
@@ -30,6 +32,9 @@ SCP_GESTION_ADR = 22.50         # frais de gestion et logistique, uniquement s'i
 # Allforpools (Quentin) : bpost Domestic 24h Pro en Belgique, 23 € par envoi aux Pays-Bas
 AFP_PORT = 18.0
 AFP_PORT_PAYS = {'NL': 23.0}
+
+# Boospa : livraison standard vers la Belgique relevée sur le compte pro (décembre 2026)
+BOOSPA_PORT = 12.0
 
 
 class ProductTemplateSupplementTransport(models.Model):
@@ -48,6 +53,30 @@ class ProductTemplateSupplementTransport(models.Model):
              "la livraison à domicile n'est proposée qu'à partir du minimum d'achats du mode de livraison.")
 
 
+    def _pool_minimum_fiche(self):
+        """Minimum d'achats HT du fournisseur à annoncer sur la fiche : (montant, toutes les variantes)."""
+        self.ensure_one()
+        tmpl = self.sudo()
+        variantes = tmpl.product_variant_ids
+        Carrier = self.env['delivery.carrier'].sudo()
+        concernees = variantes.filtered(
+            lambda v: not v.pool_autre_fournisseur
+            and Carrier._pool_fournisseur_principal(v).pool_minimum_panier > v.lst_price)
+        if not concernees:
+            return 0.0, False
+        minimum = Carrier._pool_fournisseur_principal(concernees[0]).pool_minimum_panier
+        return minimum, len(concernees) == len(variantes)
+
+
+class ProductProductAutreFournisseur(models.Model):
+    _inherit = 'product.product'
+
+    pool_autre_fournisseur = fields.Boolean(
+        "Trouvable chez un autre fournisseur",
+        help="Un article équivalent existe chez un autre fournisseur : le minimum d'achats du fournisseur "
+             "principal ne s'applique pas à cet article.")
+
+
 class ResPartnerBaremePort(models.Model):
     _inherit = 'res.partner'
 
@@ -58,6 +87,13 @@ class ResPartnerBaremePort(models.Model):
     pool_marge_min_livraison = fields.Float(
         "Marge minimale port compris (%)", default=20.0,
         help="Marge minimale visée sur la part de la commande servie par ce fournisseur, frais de port inclus.")
+    pool_minimum_panier = fields.Float(
+        "Minimum d'achats par panier (HT)", default=0.0,
+        help="Montant HT d'articles de ce fournisseur à atteindre dans un panier du site quand il contient un "
+             "article qu'on ne trouve que chez lui (0 = pas de minimum). Les devis faits à la main ne sont pas concernés.")
+    pool_minimum_marques = fields.Char(
+        "Marques à citer au client",
+        help="Exemples de marques de ce fournisseur, cités au client pour l'aider à compléter son panier.")
 
 
 class SaleOrderAppoint(models.Model):
@@ -85,6 +121,44 @@ class SaleOrderAppoint(models.Model):
             [('pool_appoint_minimum', '>', 0)], limit=1)
         return carrier.pool_appoint_minimum or 0.0
 
+    def _pool_minimums_manquants(self):
+        """Fournisseurs du panier dont le minimum d'achats n'est pas atteint.
+
+        Le minimum ne joue que si le panier contient au moins un article exclusif à ce fournisseur ;
+        un article dont le client a refusé l'équivalent proposé est traité comme exclusif."""
+        self.ensure_one()
+        order = self.sudo()
+        if not order.website_id:
+            return []
+        Carrier = self.env['delivery.carrier'].sudo()
+        groupes = {}
+        for line in order.order_line:
+            if line.is_delivery or line.display_type or not line.product_id or line.product_uom_qty <= 0 \
+                    or line.product_id.type == 'service':
+                continue
+            partner = Carrier._pool_fournisseur_principal(line.product_id)
+            if partner and partner.pool_minimum_panier > 0:
+                groupes.setdefault(partner, self.env['sale.order.line'].sudo())
+                groupes[partner] |= line
+        res = []
+        for partner, lines in groupes.items():
+            total = sum(lines.mapped('price_subtotal'))
+            if order.currency_id.compare_amounts(total, partner.pool_minimum_panier) >= 0:
+                continue
+            exclusives = lines.filtered(
+                lambda l: not l.product_id.pool_autre_fournisseur
+                or ('pool_equivalence_refusee' in l._fields and l.pool_equivalence_refusee))
+            if not exclusives:
+                continue
+            res.append({
+                'minimum': partner.pool_minimum_panier,
+                'manque': order.currency_id.round(partner.pool_minimum_panier - total),
+                'articles': [n for n in lines.product_id.product_tmpl_id.with_context(
+                    lang=self.env.lang).mapped('name')],
+                'marques': partner.pool_minimum_marques or '',
+            })
+        return res
+
     def _is_cart_ready(self):
         """Sous le minimum d'achats d'un article d'appoint, le panier ne peut pas passer
         à l'étape suivante : le bouton principal du tunnel est grisé (au lieu de laisser le
@@ -93,6 +167,8 @@ class SaleOrderAppoint(models.Model):
         if ready and len(self) == 1:
             minimum = self._pool_appoint_minimum()
             if minimum and self.sudo()._pool_appoint_manque(minimum):
+                return False
+            if self._pool_minimums_manquants():
                 return False
         return ready
 
@@ -153,6 +229,8 @@ class DeliveryCarrierSupplementTransport(models.Model):
         if bareme == 'afp':
             pays = pays or lines[:1].order_id.partner_shipping_id.country_id.code
             return AFP_PORT_PAYS.get(pays, AFP_PORT)
+        if bareme == 'boospa':
+            return BOOSPA_PORT
         return 0.0
 
     @api.model
@@ -206,6 +284,17 @@ class DeliveryCarrierSupplementTransport(models.Model):
                         "de %(minimum)s HTVA d'achats. Il vous manque %(manque)s HTVA.",
                         minimum=('%.2f €' % self.pool_appoint_minimum).replace('.', ','),
                         manque=('%.2f €' % manque).replace('.', ',')))
+        # Minimum d'achats d'un fournisseur (articles exclusifs) : tunnel du site uniquement
+        if self.delivery_type == 'base_on_rule' and request and getattr(request, 'is_frontend', False):
+            manquants = order._pool_minimums_manquants()
+            if manquants:
+                return dict(
+                    res, success=False, price=0.0, warning_message=False,
+                    error_message=_(
+                        "Certains articles du panier sont expédiés à partir de %(minimum)s HTVA d'achats. "
+                        "Il vous manque %(manque)s HTVA.",
+                        minimum=('%.2f €' % manquants[0]['minimum']).replace('.', ','),
+                        manque=('%.2f €' % manquants[0]['manque']).replace('.', ',')))
         notes = []
         # Règle de marge minimale par fournisseur
         fournisseurs_bareme = set()
