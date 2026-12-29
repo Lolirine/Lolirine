@@ -65,6 +65,23 @@ class TestComplement(HttpCase):
         self.assertEqual(C._pool_frais_fournisseur('afp', 260, self.panier((pro, 3)).order_line), 18.0)
         self.assertEqual(sel.product_tmpl_id._pool_complement_fiche(), 'plusieurs')
 
+    def test_fluidra_lourd(self):
+        """Avec un minimum fournisseur : un seul encadré à la fois, et 20 % gardés au-delà du minimum."""
+        flu = self.env['res.partner'].create({
+            'name': 'FLUTEST', 'pool_bareme_port': 'fluidra', 'pool_minimum_panier': 350, 'pool_marge_min_livraison': 20})
+        lourd = self.article('LOURD TEST', 180.0, 117.0, flu, pool_complement=True, pool_supplement_transport=True)
+        pro = self.article('ROBOT TEST', 1200.0, 780.0, flu)
+        self.assertEqual(lourd.product_tmpl_id._pool_minimum_fiche(), (0.0, False))
+        so = self.panier((lourd, 1))
+        self.assertTrue(so._pool_minimums_manquants())
+        self.assertFalse(so._pool_complements_manquants())
+        self.assertFalse(so._is_cart_ready())
+        so = self.panier((lourd, 2))
+        self.assertFalse(so._pool_minimums_manquants())
+        self.assertTrue(so._pool_complements_manquants())
+        self.assertFalse(so._is_cart_ready())
+        self.assertFalse(self.panier((lourd, 1), (pro, 1))._pool_complements_manquants())
+
     def test_autre_fournisseur_ne_compte_pas(self):
         self.assertTrue(self.panier((self.colle, 1), (self.autre, 5))._pool_complements_manquants())
 

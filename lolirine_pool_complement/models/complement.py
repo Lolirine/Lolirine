@@ -50,6 +50,12 @@ class ProductTemplate(models.Model):
             return 'plusieurs' if any(v._pool_complement_quantite(2) != 2 for v in variantes) else False
         return 'toutes' if len(bloquees) == len(variantes) else 'certaines'
 
+    def _pool_minimum_fiche(self):
+        """Une seule mention par fiche : « en complément » remplace le minimum du fournisseur."""
+        if self._pool_complement_fiche() in ('toutes', 'certaines'):
+            return 0.0, False
+        return super()._pool_minimum_fiche()
+
 
 class ProductProduct(models.Model):
     _inherit = 'product.product'
@@ -174,6 +180,9 @@ class SaleOrder(models.Model):
             if not complements or not partner.pool_bareme_port:
                 continue
             vente = sum(lines.mapped('price_subtotal'))
+            if vente < partner.pool_minimum_panier and not all(
+                    complements.mapped('product_id.pool_autre_fournisseur')):
+                continue            # le minimum du fournisseur bloque déjà le panier et l'explique au client
             cout = sum(l.product_id.standard_price * l.product_uom_qty for l in lines)
             frais = Carrier._pool_frais_fournisseur(partner.pool_bareme_port, cout, lines, pays=pays)
             deficit = carrier._pool_complement_deficit(
