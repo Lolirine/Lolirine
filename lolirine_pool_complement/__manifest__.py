@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Lolirine Pool – Articles vendus en complément',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.1.0',
     'category': 'Lolirine',
     'summary': "Articles commandables en ligne seulement si le panier couvre le transport du fournisseur, sinon devis",
     'author': 'Lolirine',

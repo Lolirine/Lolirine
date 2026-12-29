@@ -8,17 +8,17 @@
                 <t t-set="pool_lang" t-value="(request.env.lang or 'fr_BE')[:2]"/>
                 <t t-set="pool_devis" t-value="'/shop/devis-articles?article=%s' % product.id"/>
                 <t t-if="pool_lang == 'nl'">
-                    <strong>Verkocht als aanvulling op een andere bestelling.</strong>
+                    <strong><t t-if="pool_cpl == 'plusieurs'">Vanaf 2 stuks: verkocht als aanvulling op een andere bestelling.</t><t t-else="">Verkocht als aanvulling op een andere bestelling.</t></strong>
                     <t t-if="pool_cpl == 'certaines'">Geldt voor sommige uitvoeringen.</t>
                     Voeg het toe aan een ruimer winkelmandje, of <a t-att-href="pool_devis" rel="nofollow">vraag een offerte aan</a>.
                 </t>
                 <t t-elif="pool_lang == 'en'">
-                    <strong>Sold alongside another order.</strong>
+                    <strong><t t-if="pool_cpl == 'plusieurs'">From 2 units: sold alongside another order.</t><t t-else="">Sold alongside another order.</t></strong>
                     <t t-if="pool_cpl == 'certaines'">Applies to some options.</t>
                     Add it to a fuller cart, or <a t-att-href="pool_devis" rel="nofollow">request a quote</a>.
                 </t>
                 <t t-else="">
-                    <strong>Vendu en complément d'une autre commande.</strong>
+                    <strong><t t-if="pool_cpl == 'plusieurs'">À partir de 2 pièces : vendu en complément d'une autre commande.</t><t t-else="">Vendu en complément d'une autre commande.</t></strong>
                     <t t-if="pool_cpl == 'certaines'">Concerne certaines déclinaisons.</t>
                     Ajoutez-le à un panier plus complet, ou <a t-att-href="pool_devis" rel="nofollow">demandez un devis</a>.
                 </t>

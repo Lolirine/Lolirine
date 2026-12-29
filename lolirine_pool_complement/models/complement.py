@@ -16,8 +16,9 @@ FAMILLES = {
     'fagot': (56.0, 56.0, 10),
     'palette': (55.0, 74.0, 40),
 }
-# Ce que rapporte en moyenne 1 € d'article ajouté au panier (remise 38 %, marge minimale 15 %)
-GAIN_MOYEN = 0.27
+# Coût moyen de 1 € d'article ajouté au panier, selon le fournisseur (remises de 38 % et 35 %)
+COUT_MOYEN = {'scp': 0.62}
+COUT_MOYEN_DEFAUT = 0.65
 QUANTITE_MAX = 60
 
 
@@ -29,13 +30,16 @@ class ProductTemplate(models.Model):
         help="Commandable en ligne seulement si les articles du même fournisseur présents dans le panier couvrent "
              "le transport et la marge minimale. Sinon, le client est invité à compléter son panier ou à demander un devis.")
     pool_famille_port = fields.Selection(
-        [('fagot', "Fagot de barres (8 à 10 pièces)"), ('palette', "Sacs sur palette")],
+        [('fagot', "Fagot de barres (8 à 10 pièces)"), ('palette', "Sacs sur palette"),
+         ('colis', "Un colis par pièce (sac de 20 à 30 kg)")],
         string="Port à part (fournisseur)",
         help="Famille facturée à part par le fournisseur, en plus du port du colis : 56 € par fagot, "
-             "55 € par palette (74 € aux Pays-Bas et au Luxembourg).")
+             "55 € par palette (74 € aux Pays-Bas et au Luxembourg). Allforpools : un colis bpost par pièce, "
+             "car un colis est limité à 30 kg.")
 
     def _pool_complement_fiche(self):
-        """Mention à afficher sur la fiche : False, 'toutes' ou 'certaines' déclinaisons."""
+        """Mention à afficher sur la fiche : False, 'toutes' ou 'certaines' déclinaisons, ou 'plusieurs'
+        quand une seule pièce se commande en ligne, mais pas deux."""
         self.ensure_one()
         tmpl = self.sudo()
         if not tmpl.pool_complement:
@@ -43,23 +47,23 @@ class ProductTemplate(models.Model):
         variantes = tmpl.product_variant_ids
         bloquees = variantes.filtered(lambda v: v._pool_complement_quantite() != 1)
         if not bloquees:
-            return False
+            return 'plusieurs' if any(v._pool_complement_quantite(2) != 2 for v in variantes) else False
         return 'toutes' if len(bloquees) == len(variantes) else 'certaines'
 
 
 class ProductProduct(models.Model):
     _inherit = 'product.product'
 
-    def _pool_complement_quantite(self):
-        """Plus petite quantité de cet article qui se commande seule en Belgique (0 = jamais)."""
+    def _pool_complement_quantite(self, minimum=1):
+        """Plus petite quantité de cet article, à partir de `minimum`, qui se commande seule en Belgique (0 = jamais)."""
         self.ensure_one()
         Carrier = self.env['delivery.carrier'].sudo()
         article = self.sudo()
         partner = Carrier._pool_fournisseur_principal(article)
         if not partner.pool_bareme_port:
-            return 1
+            return minimum
         carrier = Carrier._pool_mode_standard('BE')
-        for quantite in range(1, QUANTITE_MAX + 1):
+        for quantite in range(minimum, QUANTITE_MAX + 1):
             vente, cout = article.lst_price * quantite, article.standard_price * quantite
             frais = Carrier.with_context(pool_quantite=quantite)._pool_frais_fournisseur(
                 partner.pool_bareme_port, cout, self.env['sale.order.line'],
@@ -101,21 +105,31 @@ class DeliveryCarrier(models.Model):
     @api.model
     def _pool_frais_fournisseur(self, bareme, net, lines, tmpls=None, pays=None):
         frais = super()._pool_frais_fournisseur(bareme, net, lines, tmpls=tmpls, pays=pays)
-        if bareme != 'scp':
+        if bareme not in ('scp', 'afp'):
             return frais
-        quantites = {}
+        quantites, autres_articles = {}, False
         if tmpls is None:
             pays = pays or lines[:1].order_id.partner_shipping_id.country_id.code
             for line in lines:
                 famille = line.product_id.product_tmpl_id.pool_famille_port
                 if famille:
                     quantites[famille] = quantites.get(famille, 0.0) + line.product_uom_qty
+                else:
+                    autres_articles = True
         else:
             for tmpl in tmpls:
                 if tmpl.pool_famille_port:
                     quantites[tmpl.pool_famille_port] = quantites.get(
                         tmpl.pool_famille_port, 0.0) + self.env.context.get('pool_quantite', 1)
+                else:
+                    autres_articles = True
+        if bareme == 'afp':
+            # Un colis par sac ; les autres articles partent ensemble dans un colis de plus
+            colis = math.ceil(quantites.get('colis', 0.0)) + (1 if autres_articles else 0)
+            return frais * max(1, colis)
         for famille, quantite in quantites.items():
+            if famille not in FAMILLES:
+                continue
             belgique, autres, pieces = FAMILLES[famille]
             frais += (autres if pays in ('NL', 'LU') else belgique) * math.ceil(quantite / pieces)
         return frais
@@ -165,9 +179,11 @@ class SaleOrder(models.Model):
             deficit = carrier._pool_complement_deficit(
                 partner, vente, cout, frais, livraison * vente / (vente_totale or 1.0))
             if deficit > 0:
+                taux = min(max(partner.pool_marge_min_livraison or 20.0, 0.0), 90.0) / 100.0
+                gain = max(0.1, 1.0 - COUT_MOYEN.get(partner.pool_bareme_port, COUT_MOYEN_DEFAUT) / (1.0 - taux))
                 res.append({
                     'articles': complements.product_id.product_tmpl_id.with_context(lang=self.env.lang).mapped('name'),
-                    'environ': int(math.ceil(deficit / GAIN_MOYEN / 10.0) * 10),
+                    'environ': int(math.ceil(deficit / gain / 10.0) * 10),
                     'marques': partner.pool_minimum_marques or '',
                 })
         return res

@@ -52,6 +52,19 @@ class TestComplement(HttpCase):
         self.assertFalse(self.panier((self.rail, 1), (self.pompe, 1))._pool_complements_manquants())
         self.assertFalse(self.panier((self.colle, 1), (self.pompe, 1))._pool_complements_manquants())
 
+    def test_sel(self):
+        """Un colis bpost par sac : 1 sac seul passe, 2 sacs demandent un complément."""
+        sel = self.article('SEL TEST', 19.05, 11.13, self.afp, pool_complement=True, pool_famille_port='colis')
+        pro = self.article('ELECTRO TEST', 400.0, 260.0, self.afp)
+        C = self.env['delivery.carrier']
+        self.assertFalse(self.panier((sel, 1))._pool_complements_manquants())
+        self.assertTrue(self.panier((sel, 2))._pool_complements_manquants())
+        self.assertFalse(self.panier((sel, 2), (pro, 1))._pool_complements_manquants())
+        self.assertEqual(C._pool_frais_fournisseur('afp', 22.26, self.panier((sel, 2)).order_line), 36.0)
+        self.assertEqual(C._pool_frais_fournisseur('afp', 282.26, self.panier((sel, 2), (pro, 1)).order_line), 54.0)
+        self.assertEqual(C._pool_frais_fournisseur('afp', 260, self.panier((pro, 3)).order_line), 18.0)
+        self.assertEqual(sel.product_tmpl_id._pool_complement_fiche(), 'plusieurs')
+
     def test_autre_fournisseur_ne_compte_pas(self):
         self.assertTrue(self.panier((self.colle, 1), (self.autre, 5))._pool_complements_manquants())
 
