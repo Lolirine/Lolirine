@@ -270,6 +270,10 @@ class CrmLead(models.Model):
         """Notifie pour les leads/contacts créés depuis le site web."""
         leads = super().create(vals_list)
 
+        # Publicités et rapports automatiques mis de côté (lolirine_tri_pistes) : aucune alerte
+        if self.env.context.get('lolirine_piste_ecartee'):
+            return leads
+
         for lead in leads:
             # On ne notifie que pour les leads venant du site (source website)
             # ou s'il y a un website_id dans le contexte

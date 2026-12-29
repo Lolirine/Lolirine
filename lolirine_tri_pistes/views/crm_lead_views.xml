@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_piste_ecartee_list" model="ir.ui.view">
+        <field name="name">crm.lead.list.lolirine.ecartees</field>
+        <field name="model">crm.lead</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <list string="Courriels écartés" create="0">
+                <field name="create_date"/>
+                <field name="email_from"/>
+                <field name="name" string="Objet"/>
+                <field name="lolirine_raison_tri"/>
+                <field name="team_id" optional="hide"/>
+                <button name="action_lolirine_remettre" type="object" string="Remettre dans les pistes" icon="fa-undo"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_pistes_ecartees" model="ir.actions.act_window">
+        <field name="name">Courriels écartés</field>
+        <field name="res_model">crm.lead</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'list', 'view_id': ref('view_piste_ecartee_list')})]"/>
+        <field name="domain">[('lolirine_ecartee', '=', True), ('active', '=', False)]</field>
+        <field name="context">{'active_test': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Aucun courriel écarté</p>
+            <p>Les publicités et rapports automatiques reçus par e-mail arrivent ici. Rien n'est effacé.</p>
+        </field>
+    </record>
+    <menuitem id="menu_pistes_ecartees" name="Courriels écartés" action="action_pistes_ecartees"
+              parent="crm.crm_menu_sales" sequence="90"/>
+</odoo>
