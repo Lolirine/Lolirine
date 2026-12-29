@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="product_complement_notice" name="Pool Store : article vendu en complément"
+              inherit_id="website_sale.product" priority="72">
+        <xpath expr="//form[@t-if='is_add_to_cart_possible']" position="after">
+            <t t-set="pool_cpl" t-value="product._pool_complement_fiche()"/>
+            <div t-if="pool_cpl" class="alert alert-info mt-3 mb-0 py-2 px-3 small o_pool_complement" role="note">
+                <t t-set="pool_lang" t-value="(request.env.lang or 'fr_BE')[:2]"/>
+                <t t-set="pool_devis" t-value="'/shop/devis-articles?article=%s' % product.id"/>
+                <t t-if="pool_lang == 'nl'">
+                    <strong>Verkocht als aanvulling op een andere bestelling.</strong>
+                    <t t-if="pool_cpl == 'certaines'">Geldt voor sommige uitvoeringen.</t>
+                    Voeg het toe aan een ruimer winkelmandje, of <a t-att-href="pool_devis" rel="nofollow">vraag een offerte aan</a>.
+                </t>
+                <t t-elif="pool_lang == 'en'">
+                    <strong>Sold alongside another order.</strong>
+                    <t t-if="pool_cpl == 'certaines'">Applies to some options.</t>
+                    Add it to a fuller cart, or <a t-att-href="pool_devis" rel="nofollow">request a quote</a>.
+                </t>
+                <t t-else="">
+                    <strong>Vendu en complément d'une autre commande.</strong>
+                    <t t-if="pool_cpl == 'certaines'">Concerne certaines déclinaisons.</t>
+                    Ajoutez-le à un panier plus complet, ou <a t-att-href="pool_devis" rel="nofollow">demandez un devis</a>.
+                </t>
+            </div>
+        </xpath>
+    </template>
+
+    <template id="cart_complement_notice" name="Pool Store : complément au panier"
+              inherit_id="website_sale.cart" priority="72">
+        <xpath expr="//t[@t-call='website_sale.cart_lines']" position="before">
+            <t t-foreach="website_sale_order and website_sale_order._pool_complements_manquants() or []" t-as="cpl">
+                <div class="alert alert-warning mb-3 o_pool_complement_alert" role="alert">
+                    <t t-set="pool_lang" t-value="(request.env.lang or 'fr_BE')[:2]"/>
+                    <t t-if="pool_lang == 'nl'">
+                        <strong>Deze artikelen worden verkocht als aanvulling op een andere bestelling:</strong>
+                    </t>
+                    <t t-elif="pool_lang == 'en'"><strong>These items are sold alongside another order:</strong></t>
+                    <t t-else=""><strong>Ces articles sont vendus en complément d'une autre commande :</strong></t>
+                    <ul class="mb-2 mt-2"><li t-foreach="cpl['articles']" t-as="cpl_art" t-out="cpl_art"/></ul>
+                    <p class="mb-2">
+                        <t t-if="pool_lang == 'nl'">Voeg ongeveer <t t-out="cpl['environ']"/> € excl. btw aan artikelen uit hetzelfde magazijn toe om online te bestellen, of vraag een offerte aan voor uw winkelmandje.</t>
+                        <t t-elif="pool_lang == 'en'">Add about <t t-out="cpl['environ']"/> € excl. VAT of items from the same warehouse to order online, or request a quote for your cart.</t>
+                        <t t-else="">Ajoutez environ <t t-out="cpl['environ']"/> € HTVA d'articles du même entrepôt pour commander en ligne, ou demandez un devis pour votre panier.</t>
+                        <t t-if="cpl['marques']">
+                            <br/>
+                            <t t-if="pool_lang == 'nl'">Merken uit dit magazijn:</t>
+                            <t t-elif="pool_lang == 'en'">Brands from this warehouse:</t>
+                            <t t-else="">Marques de cet entrepôt :</t>
+                            <t t-out="cpl['marques']"/>.
+                        </t>
+                    </p>
+                    <a href="/shop/devis-articles" class="btn btn-primary" rel="nofollow">
+                        <t t-if="pool_lang == 'nl'">Offerte aanvragen</t>
+                        <t t-elif="pool_lang == 'en'">Request a quote</t>
+                        <t t-else="">Demander un devis</t>
+                    </a>
+                </div>
+            </t>
+        </xpath>
+    </template>
+
+    <template id="page_devis_articles" name="Pool Store : demande de devis d'articles">
+        <t t-call="website.layout">
+            <t t-set="title" t-value="t['titre']"/>
+            <t t-set="no_index" t-value="True"/>
+            <div id="wrap" class="oe_structure oe_empty">
+                <div class="container py-5" style="max-width: 720px;">
+                    <t t-if="envoye">
+                        <h1 class="h3" t-out="t['merci']"/>
+                        <p t-out="t['suite']"/>
+                        <a href="/shop" class="btn btn-primary" t-out="t['retour']"/>
+                    </t>
+                    <t t-else="">
+                        <h1 class="h3" t-out="t['titre']"/>
+                        <p t-out="t['intro']"/>
+                        <t t-if="articles">
+                            <strong t-out="t['articles']"/>
+                            <ul><li t-foreach="articles" t-as="art"><t t-out="'%g' % art[0]"/> × <t t-out="art[1]"/></li></ul>
+                        </t>
+                        <div t-if="erreur" class="alert alert-danger" role="alert" t-out="t['erreur']"/>
+                        <form method="post" action="/shop/devis-articles">
+                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <input t-if="fiche" type="hidden" name="article" t-att-value="fiche.id"/>
+                            <div class="d-none" aria-hidden="true"><input type="text" name="site_web" tabindex="-1" autocomplete="off"/></div>
+                            <div class="mb-3"><label class="form-label" for="dv_nom" t-out="t['nom']"/>
+                                <input id="dv_nom" name="nom" class="form-control" required="required" autocomplete="name" t-att-value="post.get('nom') or (client and client.name)"/></div>
+                            <div class="mb-3"><label class="form-label" for="dv_email" t-out="t['email']"/>
+                                <input id="dv_email" type="email" name="email" class="form-control" required="required" autocomplete="email" t-att-value="post.get('email') or (client and client.email)"/></div>
+                            <div class="mb-3"><label class="form-label" for="dv_tel" t-out="t['tel']"/>
+                                <input id="dv_tel" type="tel" name="telephone" class="form-control" autocomplete="tel" t-att-value="post.get('telephone') or (client and client.phone)"/></div>
+                            <div class="mb-3"><label class="form-label" for="dv_lieu" t-out="t['cp']"/>
+                                <input id="dv_lieu" name="lieu" class="form-control" required="required" t-att-value="post.get('lieu')"/></div>
+                            <div class="mb-3"><label class="form-label" for="dv_msg" t-out="t['message']"/>
+                                <textarea id="dv_msg" name="message" class="form-control" rows="4" t-out="post.get('message') or ''"/></div>
+                            <button type="submit" class="btn btn-primary" t-out="t['envoyer']"/>
+                        </form>
+                    </t>
+                </div>
+            </div>
+        </t>
+    </template>
+</odoo>

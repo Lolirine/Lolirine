@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_product_template_form_complement" model="ir.ui.view">
+        <field name="name">product.template.form.pool.complement</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="lolirine_pool_dropship.view_product_template_form_supplement"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='pool_appoint']" position="after">
+                <field name="pool_complement" invisible="not sale_ok"/>
+                <field name="pool_famille_port" invisible="not sale_ok"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
