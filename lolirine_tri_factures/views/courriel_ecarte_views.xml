@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_courriel_ecarte_list" model="ir.ui.view">
+        <field name="name">lolirine.courriel.ecarte.list</field>
+        <field name="model">lolirine.courriel.ecarte</field>
+        <field name="arch" type="xml">
+            <list string="Courriels écartés" create="0" decoration-muted="est_facture">
+                <field name="date"/>
+                <field name="email_from"/>
+                <field name="name"/>
+                <field name="raison"/>
+                <field name="journal_id" optional="show"/>
+                <field name="attachment_ids" widget="many2many_tags" optional="show"/>
+                <field name="est_facture" column_invisible="1"/>
+                <button name="action_creer_facture" type="object" string="C'est une facture"
+                        icon="fa-file-text-o" invisible="est_facture"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_courriel_ecarte_form" model="ir.ui.view">
+        <field name="name">lolirine.courriel.ecarte.form</field>
+        <field name="model">lolirine.courriel.ecarte</field>
+        <field name="arch" type="xml">
+            <form string="Courriel écarté" create="0">
+                <header>
+                    <button name="action_creer_facture" type="object" string="C'est une facture : la créer"
+                            class="btn-primary" invisible="est_facture"/>
+                </header>
+                <sheet>
+                    <h1><field name="name" readonly="1"/></h1>
+                    <group>
+                        <field name="email_from" readonly="1"/>
+                        <field name="date" readonly="1"/>
+                        <field name="raison" readonly="1"/>
+                        <field name="journal_id" readonly="est_facture"/>
+                        <field name="attachment_ids" widget="many2many_binary" readonly="1"/>
+                        <field name="est_facture"/>
+                        <field name="move_ids" widget="many2many_tags" readonly="1" invisible="not est_facture"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_courriel_ecarte" model="ir.actions.act_window">
+        <field name="name">Courriels écartés</field>
+        <field name="res_model">lolirine.courriel.ecarte</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Aucun courriel écarté</p>
+            <p>Les courriels reçus aux adresses de facturation qui ne contiennent pas de facture arrivent ici.
+               Ils sont effacés après 90 jours.</p>
+        </field>
+    </record>
+    <menuitem id="menu_courriel_ecarte" name="Courriels écartés" action="action_courriel_ecarte"
+              parent="account.menu_finance_payables" sequence="90" groups="account.group_account_invoice"/>
+</odoo>
