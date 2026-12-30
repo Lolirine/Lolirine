@@ -10,7 +10,7 @@ class ProductFeed(models.Model):
 
         Google ne garde qu'un article par identifiant. Quand plusieurs variantes portent la même
         référence interne, la plus ancienne la conserve et les autres reçoivent « référence-id »."""
-        items = super()._prepare_gmc_items()
+        items = self._pool_sans_images_3d(super()._prepare_gmc_items())
         codes = [p.default_code for p in items if p.default_code]
         if not codes:
             return items
@@ -23,3 +23,17 @@ class ProductFeed(models.Model):
             if code and premiers.get(code.lower(), product.id) != product.id:
                 item['id'] = '%s-%s' % (code[:40], product.id)
         return items
+
+    def _pool_sans_images_3d(self, items):
+        """Retire du flux les articles illustrés par une image 3D (avec filigrane), que Google refuse.
+
+        Ces fiches portent l'étiquette dont l'identifiant est dans le paramètre
+        « lolirine_pool.etiquette_image_3d ». Quand une vraie photo arrive, il suffit d'enlever l'étiquette."""
+        valeur = self.env['ir.config_parameter'].sudo().get_param('lolirine_pool.etiquette_image_3d') or ''
+        if not valeur.strip().isdigit():
+            return items
+        etiquette = int(valeur)
+        return {
+            product: item for product, item in items.items()
+            if etiquette not in product.sudo().product_tmpl_id.product_tag_ids.ids
+        }
