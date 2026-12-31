@@ -67,6 +67,14 @@ class SaleOrder(models.Model):
             start_date = self.start_date.strftime('%d/%m/%Y') if self.start_date else 'À définir'
             portal_url = self.get_portal_url()
 
+            facture_envoyee = self.invoice_ids.filtered(
+                lambda m: m.move_type == 'out_invoice' and m.state == 'posted')
+            info_facture = (
+                "Votre première facture vous a déjà été envoyée."
+                if facture_envoyee
+                else "Votre première facture sera générée prochainement."
+            )
+
             body_html = f"""
 <div style="font-family: Arial, sans-serif; font-size: 14px; color: #333; line-height: 1.6;">
     <p>Bonjour {self.partner_id.name or ''},</p>
@@ -79,7 +87,7 @@ class SaleOrder(models.Model):
         <li><strong>Votre site de stockage :</strong> Rue Drève Boninas 2, 5021 Boninne</li>
         <li><strong>Horaires d'accès :</strong> 24H/24 et 7J/7</li>
     </ul>
-    <p>Votre première facture sera générée prochainement. Vous pouvez à tout moment consulter vos documents,
+    <p>{info_facture} Vous pouvez à tout moment consulter vos documents,
     gérer votre abonnement et mettre à jour vos informations depuis votre portail client personnel.</p>
     <p>Votre Code d'accès vous sera fourni sur place, lors de la signature de votre contrat.
     Vous pouvez prendre contact avec nos services soit en ligne soit par téléphone pour convenir d'un rendez-vous.</p>

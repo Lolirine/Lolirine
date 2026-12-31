@@ -174,7 +174,7 @@
                             <br/>
                             <t t-if="o.company_id.zip"><t t-esc="o.company_id.zip"/> </t>
                             <t t-if="o.company_id.city"><t t-esc="o.company_id.city"/></t><br/>
-                            <t t-if="o.company_id.country_id"><t t-esc="o.company_id.country_id.name"/></t>
+                            <t t-if="o.company_id.country_id"><t t-esc="o.company_id.country_id.with_context(lang='fr_BE').name"/></t>
                         </td>
                     </tr>
                 </table>
@@ -186,7 +186,7 @@
                     <t t-if="o.partner_id.street2"><t t-esc="o.partner_id.street2"/><br/></t>
                     <t t-if="o.partner_id.zip"><t t-esc="o.partner_id.zip"/> </t>
                     <t t-if="o.partner_id.city"><t t-esc="o.partner_id.city"/><br/></t>
-                    <t t-if="o.partner_id.country_id"><t t-esc="o.partner_id.country_id.name"/></t>
+                    <t t-if="o.partner_id.country_id"><t t-esc="o.partner_id.country_id.with_context(lang='fr_BE').name"/></t>
                 </div>
 
                 <!-- Titre facture -->
@@ -232,7 +232,7 @@
                                     <t t-esc="line.name or line.product_id.name or '-'"/>
                                 </td>
                                 <td style="text-align: center;">
-                                    <t t-esc="'%.2f' % line.quantity"/> <t t-if="line.product_uom_id"><t t-esc="line.product_uom_id.name"/></t>
+                                    <t t-esc="'%.2f' % line.quantity"/> <t t-if="line.product_uom_id"><t t-esc="line.product_uom_id.with_context(lang='fr_BE').name"/></t>
                                 </td>
                                 <td style="text-align: right;">
                                     <t t-esc="'%.2f' % line.price_unit"/> &#8364;
@@ -255,11 +255,13 @@
                         <td style="width: 55%; vertical-align: top;">
                             <!-- Communication de paiement -->
                             <div class="lolirine-payment-info">
-                                <t t-if="o.payment_reference">
+                                <t t-set="deja_payee" t-value="o.move_type == 'out_invoice' and o.state == 'posted' and o.payment_state in ('paid', 'in_payment')"/>
+                                <strong t-if="deja_payee" style="color: #2e7d32;">Facture d&#233;j&#224; pay&#233;e &#8211; aucun paiement &#224; effectuer.</strong>
+                                <t t-if="o.payment_reference and not deja_payee">
                                     <strong>Communication de paiement : </strong>
                                     <span style="font-weight: bold;"><t t-esc="o.payment_reference"/></span><br/>
                                 </t>
-                                <t t-if="o.partner_bank_id">
+                                <t t-if="o.partner_bank_id and not deja_payee">
                                     <strong>sur ce compte : </strong>
                                     <span style="font-weight: bold;"><t t-esc="o.partner_bank_id.acc_number"/></span>
                                     <t t-if="o.partner_bank_id.bank_id"> - <t t-esc="o.partner_bank_id.bank_id.name"/></t>
@@ -267,7 +269,7 @@
                             </div>
 
                             <!-- QR Code SEPA -->
-                            <t t-if="o.display_qr_code and o.partner_bank_id and o.state == 'posted'">
+                            <t t-if="o.display_qr_code and o.partner_bank_id and o.state == 'posted' and not deja_payee">
                                 <div style="margin-top: 5px; text-align: center;">
                                     <t t-set="qr_code_url" t-value="o.partner_bank_id.build_qr_code_url(o.amount_residual or o.amount_total, o.ref or o.name, o.payment_reference, o.currency_id, o.partner_id)"/>
                                     <img t-if="qr_code_url" t-att-src="qr_code_url" style="width: 70px; height: 70px;" alt="QR Code SEPA"/>
@@ -297,7 +299,7 @@
                             <!-- Montant en lettres -->
                             <div class="lolirine-amount-words">
                                 <strong>Montant total en toutes lettres :</strong><br/>
-                                <t t-esc="o.currency_id.amount_to_text(o.amount_total)"/>
+                                <t t-esc="o.currency_id.with_context(lang='fr_BE').amount_to_text(o.amount_total)"/>
                             </div>
                         </td>
                     </tr>
@@ -305,7 +307,7 @@
 
                 <!-- Conditions generales -->
                 <div class="lolirine-conditions">
-                    Conditions g&#233;n&#233;rales : <a href="https://lolirine-lolirine.odoo.com/terms">https://lolirine-lolirine.odoo.com/terms</a>
+                    Conditions g&#233;n&#233;rales : <a href="https://www.lolirine.be/conditions-generales">www.lolirine.be/conditions-generales</a>
                 </div>
 
                 <!-- Zone signature -->
@@ -315,8 +317,8 @@
 
                 <!-- Pied de page -->
                 <div class="lolirine-footer">
-                    <t t-if="o.company_id.email">Email : <t t-esc="o.company_id.email"/> </t>
-                    <t t-if="o.company_id.website">| Site : <t t-esc="o.company_id.website"/> </t>
+                    Email : gardemeublelolirine@gmail.com 
+                    | Site : www.lolirine.be 
                     <t t-if="o.company_id.vat">| TVA : <t t-esc="o.company_id.vat"/> </t>
                     <t t-if="o.company_id.partner_id.bank_ids">
                         | <t t-esc="o.company_id.partner_id.bank_ids[0].bank_id.name or ''"/> : <t t-esc="o.company_id.partner_id.bank_ids[0].acc_number"/>
