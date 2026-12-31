@@ -6,7 +6,7 @@
     <template id="report_pool_devis_document_outils" inherit_id="lolirine_pool_dropship.report_pool_devis_document">
 
         <!-- Mise en page compacte du tableau des lignes (moins de pages) -->
-        <xpath expr="//table[thead/tr/th[contains(., 'Description')]]" position="before">
+        <xpath expr="//t[@t-foreach='doc.order_line']/ancestor::table[1]" position="before">
             <style>
                 .pool-compact { font-size: 10px !important; }
                 .pool-compact th { padding: 5px 6px !important; font-size: 10px !important; }
@@ -23,7 +23,7 @@
                 .pool-compact > thead > tr > th:nth-child(5) { width: 13% !important; }
             </style>
         </xpath>
-        <xpath expr="//table[thead/tr/th[contains(., 'Description')]]" position="attributes">
+        <xpath expr="//t[@t-foreach='doc.order_line']/ancestor::table[1]" position="attributes">
             <attribute name="class">table table-sm pool-compact</attribute>
         </xpath>
         <xpath expr="//t[@t-if='doc.note']/div" position="attributes">
@@ -108,7 +108,7 @@
         </xpath>
 
         <!-- Confirmation : signature et acompte en ligne -->
-        <xpath expr="//div[strong[contains(., 'Pour confirmer ce devis')]]/p" position="replace">
+        <xpath expr="//div[contains(@style, 'background: #e8f4fd')]/p" position="replace">
             <p style="margin: 8px 0 0 0;">
                 Signez ce devis en ligne via le lien reçu par e-mail (signature électronique<t t-if="doc.require_payment and doc.prepayment_percent">
                 et paiement sécurisé de <t t-if="doc.pool_conditions_actives">l'acompte matériel</t><t t-else="">l'acompte</t>
@@ -120,7 +120,7 @@
         </xpath>
 
         <!-- Signature électronique du client, si le devis a été signé en ligne -->
-        <xpath expr="//p[contains(., 'Date et signature du client')]" position="before">
+        <xpath expr="//p[contains(@style, 'margin-top: 40px')]" position="before">
             <t t-if="doc.signature">
                 <img t-att-src="image_data_uri(doc.signature)" style="max-height: 70px; max-width: 220px;"/>
                 <p style="font-size: 11px; margin: 0;">
@@ -133,7 +133,7 @@
 
     <!-- Facture piscine : mention légale de la position fiscale (autoliquidation…) -->
     <template id="report_pool_invoice_document_outils" inherit_id="lolirine_pool_dropship.report_pool_invoice_document">
-        <xpath expr="//div[strong[contains(., 'Informations de paiement')]]" position="before">
+        <xpath expr="//t[@t-set='pool_bank']/ancestor::div[1]" position="before">
             <t t-if="doc.fiscal_position_id.note">
                 <div style="margin-top: 15px; padding: 8px 10px; border: 1px solid #999; font-size: 11px;">
                     <strong t-out="doc.fiscal_position_id.name"/> :
