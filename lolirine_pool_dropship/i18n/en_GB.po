@@ -385,3 +385,8 @@ msgstr "You will receive an e-mail with tracking as soon as it ships"
 #: model_terms:ir.ui.view,arch_db:lolirine_pool_dropship.report_dropship_purchase_order_document
 msgid "⚠ LIVRAISON DIRECTE CLIENT"
 msgstr "⚠ DIRECT DELIVERY TO CUSTOMER"
+
+#. module: lolirine_pool_dropship
+#: model_terms:ir.ui.view,arch_db:lolirine_pool_dropship.report_pool_invoice_document
+msgid "Facture déjà payée – aucun paiement à effectuer."
+msgstr "Invoice already paid – no payment is due."

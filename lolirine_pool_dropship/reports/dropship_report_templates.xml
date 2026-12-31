@@ -652,7 +652,11 @@
                         </t>
 
                         <!-- PAIEMENT -->
-                        <div style="margin-top: 10px; padding: 10px 14px; background: #e8f4fd; border-radius: 8px; border: 1px solid #b8daff; page-break-inside: avoid;">
+                        <t t-set="pool_payee" t-value="doc.move_type == 'out_invoice' and doc.payment_state in ('paid', 'in_payment')"/>
+                        <div t-if="pool_payee" style="margin-top: 10px; padding: 10px 14px; background: #d4edda; border-radius: 8px; border: 1px solid #a3d3ae; page-break-inside: avoid;">
+                            <strong style="color: #155724; font-size: 14px;">Facture déjà payée – aucun paiement à effectuer.</strong>
+                        </div>
+                        <div t-if="not pool_payee" style="margin-top: 10px; padding: 10px 14px; background: #e8f4fd; border-radius: 8px; border: 1px solid #b8daff; page-break-inside: avoid;">
                             <strong style="color: #0078D4; font-size: 14px;">Informations de paiement :</strong><br/>
                             <table style="margin-top: 8px; font-size: 13px;">
                                 <t t-set="pool_bank" t-value="doc.partner_bank_id or doc.company_id._lolirine_pool_bank()"/>
