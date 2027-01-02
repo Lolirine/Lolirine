@@ -291,9 +291,21 @@ class LolirineAlerteCommande(models.Model):
         lignes.append('')
         lignes.append('📄 Devis envoyés en attente : %d%s' % (
             len(devis), (' — ' + self._euros(sum(devis.mapped('amount_total')))) if devis else ''))
-        for o in devis[:5]:
+        aujourdhui = fields.Date.today()
+        expires = devis.filtered(lambda o: o.validity_date and o.validity_date < aujourdhui)
+        bientot = devis.filtered(lambda o: o.validity_date and aujourdhui <= o.validity_date <= aujourdhui + timedelta(days=7))
+        if bientot:
+            lignes.append('  ⏳ Expirent sous 7 jours :')
+            for o in bientot.sorted('validity_date')[:8]:
+                lignes.append('  • %s — %s — %s — valable jusqu\'au %s' % (
+                    o.name, o.partner_id.name or '', self._euros(o.amount_total), o.validity_date.strftime('%d/%m')))
+        if expires:
+            lignes.append('  ⚠️ Expirés sans réponse : %d (%s)' % (
+                len(expires), ', '.join('%s %s' % (o.name, o.partner_id.name or '') for o in expires[:6])))
+        autres = devis - bientot - expires
+        for o in autres[:5]:
             jours = (maintenant - o.date_order).days if o.date_order else 0
-            lignes.append('  • %s — %s — %s — %d j' % (o.name, o.partner_id.name or '', self._euros(o.amount_total), jours))
+            lignes.append('  • %s — %s — %s — envoyé il y a %d j' % (o.name, o.partner_id.name or '', self._euros(o.amount_total), jours))
 
         if 'crm.lead' in env:
             Lead = env['crm.lead'].sudo()
