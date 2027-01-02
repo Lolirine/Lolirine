@@ -23,7 +23,7 @@ Paramètres système (préfixe lolirine_pool_alerte_commande.) :
 """
 import base64
 import logging
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import pytz
 import requests
@@ -251,6 +251,101 @@ class LolirineAlerteCommande(models.Model):
                 _logger.exception("WhatsApp de la commande %s non envoyé", a.order_id.name)
                 a.write({'whatsapp_state': 'erreur', 'note': str(e)[:1000]})
             self.env.cr.commit()
+
+    # ── résumé quotidien sur le téléphone ─────────────────────────────────
+    @api.model
+    def _euros(self, montant):
+        return ('{:,.2f}'.format(montant)).replace(',', ' ').replace('.', ',') + ' €'
+
+    @api.model
+    def _texte_resume_quotidien(self):
+        """Résumé du matin : commandes, paniers abandonnés, devis en attente, demandes, échéances."""
+        env = self.env
+        maintenant = fields.Datetime.now()
+        hier = maintenant - timedelta(hours=24)
+        SO = env['sale.order'].sudo()
+        site = env['website'].sudo().browse(SITE_POOL_STORE)
+        public = site.user_id.partner_id
+        lignes = ['☀️ Pool Store — résumé du %s' % datetime.now(pytz.timezone('Europe/Brussels')).strftime('%d/%m/%Y')]
+
+        payees = SO.search([('website_id', '=', SITE_POOL_STORE), ('state', '=', 'sale'), ('date_order', '>=', hier)])
+        lignes.append('')
+        lignes.append('🛒 Commandes payées (24 h) : %d%s' % (
+            len(payees), (' — ' + self._euros(sum(payees.mapped('amount_total')))) if payees else ''))
+        for o in payees[:8]:
+            lignes.append('  • %s — %s — %s' % (o.name, o.partner_id.name or '', self._euros(o.amount_total)))
+
+        paniers = SO.search([('website_id', '=', SITE_POOL_STORE), ('state', '=', 'draft'),
+                             ('order_line', '!=', False), ('write_date', '>=', hier)], order='amount_total desc')
+        connus = paniers.filtered(lambda o: o.partner_id != public)
+        anonymes = paniers - connus
+        lignes.append('')
+        lignes.append('🧺 Paniers non finalisés (24 h) : %d' % len(paniers))
+        for o in connus[:8]:
+            lignes.append('  • %s — %s — %s — %s' % (
+                o.name, o.partner_id.name or '', o.partner_id.email or 'sans e-mail', self._euros(o.amount_total)))
+        if anonymes:
+            lignes.append('  • %d anonyme(s) — %s' % (len(anonymes), self._euros(sum(anonymes.mapped('amount_total')))))
+
+        devis = SO.search([('website_id', '=', SITE_POOL_STORE), ('state', '=', 'sent')], order='date_order')
+        lignes.append('')
+        lignes.append('📄 Devis envoyés en attente : %d%s' % (
+            len(devis), (' — ' + self._euros(sum(devis.mapped('amount_total')))) if devis else ''))
+        for o in devis[:5]:
+            jours = (maintenant - o.date_order).days if o.date_order else 0
+            lignes.append('  • %s — %s — %s — %d j' % (o.name, o.partner_id.name or '', self._euros(o.amount_total), jours))
+
+        if 'crm.lead' in env:
+            Lead = env['crm.lead'].sudo()
+            domaine = [('create_date', '>=', hier), ('team_id.name', 'ilike', 'Pool')]
+            if 'tag_ids' in Lead._fields:
+                domaine.append(('tag_ids', '=', False))
+            demandes = Lead.search(domaine, order='id desc')
+            lignes.append('')
+            lignes.append('✉️ Nouvelles demandes (24 h) : %d' % len(demandes))
+            for d in demandes[:6]:
+                lignes.append('  • %s' % (d.name or '')[:70])
+
+        if 'purchase.order' in env:
+            PO = env['purchase.order'].sudo()
+            if 'dropship_sale_id' in PO._fields:
+                bons = PO.search([('dropship_sale_id', '!=', False), ('state', '=', 'draft')])
+                if bons:
+                    lignes.append('')
+                    lignes.append('📦 Bons fournisseurs non envoyés : %d' % len(bons))
+                    for b in bons[:5]:
+                        lignes.append('  • %s — %s' % (b.name, b.partner_id.name or ''))
+
+        Move = env['account.move'].sudo()
+        limite = fields.Date.today() + timedelta(days=7)
+        echeances = Move.search([('move_type', '=', 'in_invoice'), ('state', '=', 'posted'),
+                                 ('payment_state', 'in', ('not_paid', 'partial')),
+                                 ('invoice_date_due', '<=', limite)], order='invoice_date_due')
+        lignes.append('')
+        lignes.append('💶 Factures fournisseurs à payer sous 7 jours : %d%s' % (
+            len(echeances), (' — ' + self._euros(sum(echeances.mapped('amount_residual')))) if echeances else ''))
+        for m in echeances[:6]:
+            lignes.append('  • %s — %s — %s' % (
+                m.partner_id.name or '', self._euros(m.amount_residual),
+                m.invoice_date_due.strftime('%d/%m') if m.invoice_date_due else ''))
+        return '\n'.join(lignes)
+
+    @api.model
+    def _cron_resume_quotidien(self):
+        """Tâche planifiée du matin : envoie le résumé sur Telegram."""
+        token, chat = self._param('telegram_token'), self._param('telegram_chat_id')
+        if not (token and chat):
+            _logger.info("Résumé quotidien Pool Store : Telegram non configuré")
+            return False
+        texte = self._texte_resume_quotidien()
+        for debut in range(0, len(texte), 3900):
+            rep = requests.post('https://api.telegram.org/bot%s/sendMessage' % token, timeout=30,
+                                json={'chat_id': chat, 'text': texte[debut:debut + 3900],
+                                      'disable_web_page_preview': True})
+            if rep.status_code != 200:
+                _logger.warning("Résumé quotidien Pool Store : Telegram %s %s", rep.status_code, rep.text[:300])
+                return False
+        return True
 
     def action_renvoyer(self):
         """Bouton : renvoyer l'avertissement (e-mail, OdooBot, WhatsApp)."""
